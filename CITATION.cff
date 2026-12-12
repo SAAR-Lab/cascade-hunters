@@ -8,16 +8,3 @@ authors:
   - family-names: Ustyuzhanin
     given-names: Andrey
 date-released: 2026-12-15
-references:
-  - type: article
-    title: "Dynamical correlations and order in magic-angle twisted bilayer graphene"
-    authors: [{family-names: Rai, given-names: Gautam}, {family-names: Crippa, given-names: Lorenzo}]
-    journal: "Physical Review X"
-    volume: 14
-    start: "031045"
-    year: 2024
-  - type: article
-    title: "THF parameters of twisted bilayer graphene"
-    authors: [{family-names: Călugăru, given-names: Dumitru}]
-    identifiers: [{type: other, value: "arXiv:2303.03429"}]
-    year: 2023

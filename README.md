@@ -62,7 +62,7 @@ The overall score is the near-hit rate weighted easy 1 : medium 2 : hard 3. Chec
 - Code: MIT (this repository and tbg-ipt). The data keep the licences of their sources; see each folder's README in the dataset.
 - Solver and theory grid: tbg-ipt, https://github.com/omniscale-ai/tbg-ipt.
 - THF model and DMFT: G. Rai, L. Crippa et al., *Phys. Rev. X* **14**, 031045 (2024).
-- THF parameters: D. Călugăru et al., arXiv:2303.03429.
+- THF parameters: D. Călugăru et al., arXiv:2303.03429 (Low Temp. Phys. 49, 640 (2023)).
 - Experiments: the paper of each dataset, as given in its README.
 
 Organisers: Andrey Ustyuzhanin (Constructor), with Tim Wehling, Alexander Lichtenstein and Lorenzo Crippa (University of Hamburg).
