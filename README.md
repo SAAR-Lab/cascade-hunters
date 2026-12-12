@@ -1,0 +1,68 @@
+# Cascade Hunters: Teaching AI to Read Magic-Angle Graphene
+
+A challenge of the [Machine Learning for Microscopy Hackathon 3](https://kaliningroup.github.io/mic_hackathon_3/) (15–17 December 2026).
+
+Twist two graphene sheets by ~1.1° and the electrons start to behave collectively. In tunnelling spectra this shows up as a *cascade*:
+as you add electrons, the energy levels jump step by step. Physicists can simulate cascades, but nobody knows which simulation
+matches which real sample. **Teach a machine to tell.**
+
+| | |
+|---|---|
+| Story and task details | https://omniscale-ai.github.io/cascade-hunters (the `docs/` folder) |
+| Data (~300 MB) | https://huggingface.co/datasets/omniscale-ai/cascade-hunters |
+| Solver for new theory points | https://github.com/omniscale-ai/tbg-ipt |
+
+## Start in one minute
+```bash
+pip install "cascade-hunters @ git+https://github.com/omniscale-ai/cascade-hunters"
+```
+```python
+import cascade_hunters as ch
+e  = ch.load_experiment("wong2020", "fig1c_low_res")   # real STM map: bias (mV) x gate (V)
+th = ch.load_theory("th1.06_xi10_eps6")                 # theory cascade A(w, nu), theta = 1.06 deg, eps = 6
+pe = ch.load_pseudo(ch.pseudo_ids("dev")[0], "dev")     # pseudo-experiment with a known answer
+```
+The dataset downloads on first use. To use a local copy, set `CASCADE_HUNTERS_DATA=/path`. Or open the notebooks:
+
+| Notebook | What |
+|---|---|
+| [00_quickstart](notebooks/00_quickstart.ipynb) | a real cascade next to a theoretical one |
+| [01_pseudo_experiments](notebooks/01_pseudo_experiments.ipynb) | what a microscope does to a spectrum; 4 distortion profiles × 3 levels |
+| [02_baseline](notebooks/02_baseline.ipynb) | the baseline matcher, its score, and how to write a submission |
+| [03_run_the_solver](notebooks/03_run_the_solver.ipynb) | compute new theory points with tbg-ipt |
+
+## The tasks
+1. **Compare.** Extract the cascade features (pinned windows, resets, branch energies) from experiment and theory, and set them side by side. Where does theory work, and where does it fail?
+2. **Identify (scored).** For each of the 240 test pseudo-experiments, predict the generating model point (twist angle θ, dielectric constant ε, tunnelling ratio w0/w1), with uncertainties if you can.
+3. **Explore.** Find where the real samples sit in parameter space. Use the solver to go between grid points, and decide whether the best fit is where theory expects it or points to missing physics. Two measurements of the same device should land at the same point, and the electron and hole sides should agree.
+
+## Data
+| Folder | What |
+|---|---|
+| `theory/ipt` | 86 cascades from fast approximate theory (THF model + DMFT/IPT): θ 1.00–1.10°, ε 4–10, w0/w1 0.7–0.9 |
+| `theory/qmc` | accurate reference spectra (DMFT with CT-QMC) by L. Crippa |
+| `pseudo/dev` | 60 pseudo-experiments with answers |
+| `pseudo/test` | 240 pseudo-experiments without answers |
+| `experiment` | real data under CC BY 4.0: Wong 2020, Oh 2021, Choi 2021, Hu 2025, Zhang 2026 |
+
+## Scoring
+Send a CSV with one row per test pseudo-experiment: `id, theta, eps, w0w1` and optionally `theta_sigma, eps_sigma, w0w1_sigma`. See [submissions/](submissions/README.md).
+
+Per difficulty level we measure:
+- **exact hits:** all three parameters right;
+- **near hits:** |Δθ| ≤ 0.02°, |Δε| ≤ 1 and the same w0/w1;
+- **mean errors** in θ and ε;
+- **coverage:** how often the truth lies within 2σ.
+
+The overall score is the near-hit rate weighted easy 1 : medium 2 : hard 3. Check yourself on dev with `python -m cascade_hunters.score my_dev.csv`.
+
+**Baseline on test** (exact / near): easy 88 / 100 %, medium 66 / 89 %, hard 57 / 78 %; overall 0.850. Beat it.
+
+## Citation and licences
+- Code: MIT (this repository and tbg-ipt). The data keep the licences of their sources; see each folder's README in the dataset.
+- Solver and theory grid: tbg-ipt, https://github.com/omniscale-ai/tbg-ipt.
+- THF model and DMFT: G. Rai, L. Crippa et al., *Phys. Rev. X* **14**, 031045 (2024).
+- THF parameters: D. Călugăru et al., arXiv:2303.03429.
+- Experiments: the paper of each dataset, as given in its README.
+
+Organisers: Andrey Ustyuzhanin (Constructor), with Tim Wehling, Alexander Lichtenstein and Lorenzo Crippa (University of Hamburg).
