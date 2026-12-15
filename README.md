@@ -11,6 +11,8 @@ matches which real sample. **Teach a machine to tell.**
 | Story and task details | https://omniscale-ai.github.io/cascade-hunters (the `docs/` folder) |
 | Data (~300 MB) | https://huggingface.co/datasets/omniscale-ai/cascade-hunters |
 | Solver for new theory points | https://github.com/omniscale-ai/tbg-ipt |
+| Submit | https://forms.gle/fUJh65WQHAHHuTGy5 |
+| Prize fund | **1,500 USD** |
 
 ## Start in one minute
 ```bash

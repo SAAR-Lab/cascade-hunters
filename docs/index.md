@@ -4,6 +4,8 @@
 Code: [github.com/omniscale-ai/cascade-hunters](https://github.com/omniscale-ai/cascade-hunters) ·
 Data: [huggingface.co/datasets/omniscale-ai/cascade-hunters](https://huggingface.co/datasets/omniscale-ai/cascade-hunters)
 
+**Prize fund: 1,500 USD.** Submit through the form [forms.gle/fUJh65WQHAHHuTGy5](https://forms.gle/fUJh65WQHAHHuTGy5).
+
 ## The cascade
 Two graphene sheets twisted by about 1.1° form a moiré pattern with a period of ~13 nm. At this "magic" angle the lowest electronic bands
 become almost flat, so the kinetic energy of the electrons is tiny and their mutual repulsion takes over.
