@@ -40,6 +40,8 @@ Our **pseudo-experiments** pass theory cascades through such a forward model at 
 3. **Explore.** Place the real samples in parameter space, using the solver between grid points. Is the best fit where theory expects it, or does it point to missing physics?
    - Consistency checks: two measurements of one device (Wong 2020 and Oh 2021) should agree.
 
+**Stretch goal: go beyond the grid.** Compute new cascades with the solver at points we did not sample: finer steps in θ, ε and w0/w1 (`cascade_hunters.params.write_params`), or another temperature (`--T`). Show whether they bring theory closer to a real sample. Check the solver against the QMC reference first: IPT makes the pinned windows narrower and the resets earlier. Cost: about 20 minutes per cascade on 12 cores; one filling point fits on Colab ([03_run_the_solver](https://github.com/omniscale-ai/cascade-hunters/blob/main/notebooks/03_run_the_solver.ipynb)). Not scored; we review it with task 3.
+
 ## What you get
 | | |
 |---|---|

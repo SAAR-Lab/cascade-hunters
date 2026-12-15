@@ -36,6 +36,8 @@ The dataset downloads on first use. To use a local copy, set `CASCADE_HUNTERS_DA
 2. **Identify (scored).** For each of the 240 test pseudo-experiments, predict the generating model point (twist angle θ, dielectric constant ε, tunnelling ratio w0/w1), with uncertainties if you can.
 3. **Explore.** Find where the real samples sit in parameter space. Use the solver to go between grid points, and decide whether the best fit is where theory expects it or points to missing physics. Two measurements of the same device should land at the same point.
 
+**Stretch goal: go beyond the grid.** Compute new cascades with the solver at points we did not sample: finer steps in θ, ε and w0/w1 (`cascade_hunters.params.write_params`), or another temperature (`--T`). Show whether they bring theory closer to a real sample. Check the solver against the QMC reference first: IPT makes the pinned windows narrower and the resets earlier. Cost: about 20 minutes per cascade on 12 cores; one filling point fits on Colab ([03_run_the_solver](notebooks/03_run_the_solver.ipynb)). Not scored; we review it with task 3.
+
 ## Data
 | Folder | What |
 |---|---|
