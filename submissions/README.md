@@ -4,8 +4,9 @@ One CSV per team, one row per test pseudo-experiment (240 rows):
 
 ```
 id,theta,eps,w0w1,theta_sigma,eps_sigma,w0w1_sigma
-pe_0012,1.06,6,0.8,0.01,0.7,0.05
+pe_XXXX,1.06,6,0.8,0.01,0.7,0.05
 ```
+- `pe_XXXX` stands for a test id; the numbers are only an illustration of the format.
 - `theta` in degrees, `eps` the dielectric constant, `w0w1` the tunnelling ratio. Grid values are not required: any number is accepted.
 - The sigma columns are optional. Without them, no coverage score is given.
 
