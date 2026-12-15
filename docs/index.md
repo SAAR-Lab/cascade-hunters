@@ -61,6 +61,8 @@ The overall score is the near-hit rate weighted easy 1 : medium 2 : hard 3. If y
 
 The baseline (correlation with the nominal calibration) reaches, on the test split, 89 / 80 / 57 % exact hits and 99 / 96 / 71 % near hits; overall 0.842. On the 60 dev items (notebook 02) it gets 0.833: the dev split is small, so its score is noisy. The test set was replaced on 15 December 2026 (new ids, secret seed): download `pseudo/` again if you have the old one. Real experiments are judged on consistency and argument.
 
+**Submit** through the form [https://forms.gle/fUJh65WQHAHHuTGy5](https://forms.gle/fUJh65WQHAHHuTGy5): the CSV and a link to a public repository with code that reproduces it (required). Format: [submissions/](https://github.com/omniscale-ai/cascade-hunters/tree/main/submissions).
+
 ## FAQ
 - **Do I need to know physics?** No. The notebooks get you from zero to a submission. Physicists from the organising team are on the hackathon channel.
 - **Do I need a GPU?** No. Everything runs on a laptop; the solver is CPU-only (numba).

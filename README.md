@@ -54,7 +54,7 @@ The dataset downloads on first use. To use a local copy, set `CASCADE_HUNTERS_DA
 | `experiment` | real data: Wong 2020, Oh 2021, Choi 2021, Hu 2025, Zhang 2026 (CC BY 4.0); Xiao 2026 (quantum twisting microscope) and Yu 2022 (local compressibility), shared by their authors for this hackathon |
 
 ## Scoring
-Send a CSV with one row per test pseudo-experiment: `id, theta, eps, w0w1` and optionally `theta_sigma, eps_sigma, w0w1_sigma`. See [submissions/](submissions/README.md).
+Submit through the form **https://forms.gle/fUJh65WQHAHHuTGy5**: a CSV with one row per test pseudo-experiment (`id, theta, eps, w0w1` and optionally `theta_sigma, eps_sigma, w0w1_sigma`) and a link to a public repository with code that reproduces it (required). See [submissions/](submissions/README.md).
 
 Per difficulty level we measure:
 - **exact hits:** all three parameters right;
