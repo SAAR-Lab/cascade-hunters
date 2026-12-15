@@ -38,7 +38,7 @@ Our **pseudo-experiments** pass theory cascades through such a forward model at 
 1. **Compare.** Extract features (pinned windows, resets, branch energies) from experiment and theory. Where does theory work, and where does it fail?
 2. **Identify (scored).** Predict θ, ε and w0/w1 of each test pseudo-experiment, with uncertainties.
 3. **Explore.** Place the real samples in parameter space, using the solver between grid points. Is the best fit where theory expects it, or does it point to missing physics?
-   - Consistency checks: two measurements of one device (Wong 2020 and Oh 2021) should agree, and so should the electron and hole sides.
+   - Consistency checks: two measurements of one device (Wong 2020 and Oh 2021) should agree.
 
 ## What you get
 | | |

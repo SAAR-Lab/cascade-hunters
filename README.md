@@ -34,7 +34,7 @@ The dataset downloads on first use. To use a local copy, set `CASCADE_HUNTERS_DA
 ## The tasks
 1. **Compare.** Extract the cascade features (pinned windows, resets, branch energies) from experiment and theory, and set them side by side. Where does theory work, and where does it fail?
 2. **Identify (scored).** For each of the 240 test pseudo-experiments, predict the generating model point (twist angle θ, dielectric constant ε, tunnelling ratio w0/w1), with uncertainties if you can.
-3. **Explore.** Find where the real samples sit in parameter space. Use the solver to go between grid points, and decide whether the best fit is where theory expects it or points to missing physics. Two measurements of the same device should land at the same point, and the electron and hole sides should agree.
+3. **Explore.** Find where the real samples sit in parameter space. Use the solver to go between grid points, and decide whether the best fit is where theory expects it or points to missing physics. Two measurements of the same device should land at the same point.
 
 ## Data
 | Folder | What |
