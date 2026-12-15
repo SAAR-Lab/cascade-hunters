@@ -57,7 +57,7 @@ Per level, we count:
 
 The overall score is the near-hit rate weighted easy 1 : medium 2 : hard 3. If you give uncertainties, the 2σ coverage is reported too.
 
-The baseline (correlation with the nominal calibration) reaches 88 / 66 / 57 % exact hits and 100 / 89 / 78 % near hits; overall 0.850. Real experiments are judged on consistency and argument.
+The baseline (correlation with the nominal calibration) reaches, on the test split, 88 / 66 / 57 % exact hits and 100 / 89 / 78 % near hits; overall 0.850. On the 60 dev items (notebook 02) it gets 0.917: the dev split is small, so expect your dev score to be higher than your test score. Real experiments are judged on consistency and argument.
 
 ## FAQ
 - **Do I need to know physics?** No. The notebooks get you from zero to a submission. Physicists from the organising team are on the hackathon channel.

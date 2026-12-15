@@ -58,7 +58,7 @@ Per difficulty level we measure:
 
 The overall score is the near-hit rate weighted easy 1 : medium 2 : hard 3. Check yourself on dev with `python -m cascade_hunters.score my_dev.csv`.
 
-**Baseline on test** (exact / near): easy 88 / 100 %, medium 66 / 89 %, hard 57 / 78 %; overall 0.850. Beat it.
+**Baseline on test** (exact / near): easy 88 / 100 %, medium 66 / 89 %, hard 57 / 78 %; overall 0.850. Beat it. On the 60 dev items, which notebook 02 scores, the same baseline gets 0.917: the dev split is small, so expect your dev score to be higher than your test score.
 
 ## Citation and licences
 - Code: MIT (this repository and tbg-ipt). The data keep the licences of their sources; see each folder's README in the dataset.
