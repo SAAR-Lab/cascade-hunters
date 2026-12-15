@@ -34,7 +34,13 @@ The dataset downloads on first use. To use a local copy, set `CASCADE_HUNTERS_DA
 ## The tasks
 1. **Compare.** Extract the cascade features (pinned windows, resets, branch energies) from experiment and theory, and set them side by side. Where does theory work, and where does it fail?
 2. **Identify (scored).** For each of the 240 test pseudo-experiments, predict the generating model point (twist angle θ, dielectric constant ε, tunnelling ratio w0/w1), with uncertainties if you can.
-3. **Explore.** Find where the real samples sit in parameter space. Use the solver to go between grid points, and decide whether the best fit is where theory expects it or points to missing physics. Two measurements of the same device should land at the same point.
+3. **Explore.** Find where the real samples sit in parameter space. Fit θ, ε and w0/w1 blind, from the spectra alone; only then compare with the twist angle the authors measured (`twist_angle_deg` in each `meta.json`). That comparison tests your fit; it is not an input to it. Use the solver to go between grid points, and decide whether the best fit is where theory expects it or points to missing physics.
+
+   Task 3 is judged on the argument, not on the numbers:
+   - which cascade features drive the fit: widths of the pinned windows, reset positions, branch energies;
+   - consistency: two measurements of the same device (Wong 2020 and Oh 2021) should land at the same point;
+   - the solver bias: IPT makes the pinned windows narrower and the resets earlier, so check against the QMC reference before you read ε off a fit;
+   - your code reproduces the fit from the spectra (the submission needs a link to a public repository).
 
 **Stretch goal: go beyond the grid.** Compute new cascades with the solver at points we did not sample: finer steps in θ, ε and w0/w1 (`cascade_hunters.params.write_params`), or another temperature (`--T`). Show whether they bring theory closer to a real sample. Check the solver against the QMC reference first: IPT makes the pinned windows narrower and the resets earlier. Cost: about 20 minutes per cascade on 12 cores; one filling point fits on Colab ([03_run_the_solver](notebooks/03_run_the_solver.ipynb)). Not scored; we review it with task 3.
 
@@ -58,7 +64,9 @@ Per difficulty level we measure:
 
 The overall score is the near-hit rate weighted easy 1 : medium 2 : hard 3. Check yourself on dev with `python -m cascade_hunters.score my_dev.csv`.
 
-**Baseline on test** (exact / near): easy 88 / 100 %, medium 66 / 89 %, hard 57 / 78 %; overall 0.850. Beat it. On the 60 dev items, which notebook 02 scores, the same baseline gets 0.917: the dev split is small, so expect your dev score to be higher than your test score.
+**Baseline on test** (exact / near): easy 89 / 99 %, medium 80 / 96 %, hard 57 / 71 %; overall 0.842. Beat it. On the 60 dev items, which notebook 02 scores, the same baseline gets 0.833: with 20 items per level the dev score is noisy, so do not tune to it.
+
+**Test set replaced on 15 December 2026.** The first version could be reproduced from the public generator and its seed; the new one comes from a secret seed and has new ids. If you downloaded `pseudo/` before, download it again (delete your local Hugging Face cache of the dataset first).
 
 ## Citation and licences
 - Code: MIT (this repository and tbg-ipt). The data keep the licences of their sources; see each folder's README in the dataset.

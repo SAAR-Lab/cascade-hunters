@@ -38,7 +38,9 @@ Our **pseudo-experiments** pass theory cascades through such a forward model at 
 1. **Compare.** Extract features (pinned windows, resets, branch energies) from experiment and theory. Where does theory work, and where does it fail?
 2. **Identify (scored).** Predict θ, ε and w0/w1 of each test pseudo-experiment, with uncertainties.
 3. **Explore.** Place the real samples in parameter space, using the solver between grid points. Is the best fit where theory expects it, or does it point to missing physics?
-   - Consistency checks: two measurements of one device (Wong 2020 and Oh 2021) should agree.
+   - Fit blind, from the spectra alone. Compare with the twist angle the authors measured (`twist_angle_deg`) only afterwards: it tests your fit and is not an input to it.
+   - Judged on the argument: which cascade features drive the fit (pinned windows, resets, branch energies); whether two measurements of one device (Wong 2020 and Oh 2021) agree; whether you checked the IPT bias (narrower windows, earlier resets) against the QMC reference.
+   - Your code must reproduce the fit from the spectra: the submission needs a link to a public repository.
 
 **Stretch goal: go beyond the grid.** Compute new cascades with the solver at points we did not sample: finer steps in θ, ε and w0/w1 (`cascade_hunters.params.write_params`), or another temperature (`--T`). Show whether they bring theory closer to a real sample. Check the solver against the QMC reference first: IPT makes the pinned windows narrower and the resets earlier. Cost: about 20 minutes per cascade on 12 cores; one filling point fits on Colab ([03_run_the_solver](https://github.com/omniscale-ai/cascade-hunters/blob/main/notebooks/03_run_the_solver.ipynb)). Not scored; we review it with task 3.
 
@@ -57,7 +59,7 @@ Per level, we count:
 
 The overall score is the near-hit rate weighted easy 1 : medium 2 : hard 3. If you give uncertainties, the 2σ coverage is reported too.
 
-The baseline (correlation with the nominal calibration) reaches, on the test split, 88 / 66 / 57 % exact hits and 100 / 89 / 78 % near hits; overall 0.850. On the 60 dev items (notebook 02) it gets 0.917: the dev split is small, so expect your dev score to be higher than your test score. Real experiments are judged on consistency and argument.
+The baseline (correlation with the nominal calibration) reaches, on the test split, 89 / 80 / 57 % exact hits and 99 / 96 / 71 % near hits; overall 0.842. On the 60 dev items (notebook 02) it gets 0.833: the dev split is small, so its score is noisy. The test set was replaced on 15 December 2026 (new ids, secret seed): download `pseudo/` again if you have the old one. Real experiments are judged on consistency and argument.
 
 ## FAQ
 - **Do I need to know physics?** No. The notebooks get you from zero to a submission. Physicists from the organising team are on the hackathon channel.
