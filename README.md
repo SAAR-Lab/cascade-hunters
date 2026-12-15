@@ -43,7 +43,7 @@ The dataset downloads on first use. To use a local copy, set `CASCADE_HUNTERS_DA
 | `theory/qmc` | accurate reference spectra (DMFT with CT-QMC) by L. Crippa |
 | `pseudo/dev` | 60 pseudo-experiments with answers |
 | `pseudo/test` | 240 pseudo-experiments without answers |
-| `experiment` | real data under CC BY 4.0: Wong 2020, Oh 2021, Choi 2021, Hu 2025, Zhang 2026 |
+| `experiment` | real data: Wong 2020, Oh 2021, Choi 2021, Hu 2025, Zhang 2026 (CC BY 4.0); Xiao 2026 (quantum twisting microscope) and Yu 2022 (local compressibility), shared by their authors for this hackathon |
 
 ## Scoring
 Send a CSV with one row per test pseudo-experiment: `id, theta, eps, w0w1` and optionally `theta_sigma, eps_sigma, w0w1_sigma`. See [submissions/](submissions/README.md).

@@ -43,7 +43,7 @@ Our **pseudo-experiments** pass theory cascades through such a forward model at 
 ## What you get
 | | |
 |---|---|
-| Real data | STM cascades of Wong 2020, Oh 2021 and Choi 2021; planar tunnelling and compressibility of Zhang 2026; optical sensing of Hu 2025. All CC BY 4.0, with their calibrations |
+| Real data | STM cascades of Wong 2020, Oh 2021 and Choi 2021; planar tunnelling and compressibility of Zhang 2026; optical sensing of Hu 2025 (all CC BY 4.0). New: momentum-resolved cascades from the quantum twisting microscope and μ(ν) of Xiao 2026, and local compressibility of Yu 2022, shared by their authors for this hackathon. All with their calibrations |
 | Theory | 86 IPT cascades on a grid (θ 1.00–1.10°, ε 4–10, w0/w1 0.7–0.9) and the CT-QMC reference |
 | Pseudo-experiments | 60 with answers (dev) and 240 without (test) |
 | Code | loaders, the forward model, a baseline, the scorer, and the solver [tbg-ipt](https://github.com/omniscale-ai/tbg-ipt) |
