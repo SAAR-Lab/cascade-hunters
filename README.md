@@ -2,6 +2,12 @@
 
 A challenge of the [Machine Learning for Microscopy Hackathon 3](https://kaliningroup.github.io/mic_hackathon_3/) (15–17 December 2026).
 
+> **This fork adds our solution, the Cascade Hunter** (`src/cascade_hunters/hunt/`): analysis by synthesis that
+> inverts the public generator on the noise-free current channel, with a gate-map table search, profiled
+> transmission and column scales, calibrated probabilities and a near-mass decision. Read [SOLUTION.md](SOLUTION.md);
+> reproduce with `pip install -e ".[hunt]" && bash scripts/run_all.sh`; unit tests: `pytest -q`.
+> The starter kit below is unchanged.
+
 Twist two graphene sheets by ~1.1° and the electrons start to behave collectively. In tunnelling spectra this shows up as a *cascade*:
 as you add electrons, the energy levels jump step by step. Physicists can simulate cascades, but nobody knows which simulation
 matches which real sample. **Teach a machine to tell.**

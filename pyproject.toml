@@ -13,6 +13,8 @@ dependencies = ["numpy", "scipy", "matplotlib", "huggingface_hub"]
 
 [project.optional-dependencies]
 notebooks = ["jupyter", "nbformat", "nbconvert"]
+hunt = ["pytest"]
+cnn = ["torch"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
