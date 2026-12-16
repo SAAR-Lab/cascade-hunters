@@ -1,13 +1,18 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
+import zipfile
+from io import BytesIO
 from pathlib import Path
 
 import cairosvg
+from PIL import Image
 from docx import Document
 from docx.enum.section import WD_SECTION
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -20,6 +25,7 @@ from pptx.util import Inches as PptInches, Pt as PptPt
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 TEMPLATE = DOCS / "AI4Good Cameroun - Template Présentation Clair.pptx"
+SAAR_LOGO = DOCS / "SAAR_Lab_Logo.png"
 NAVY = "#16324F"
 BLUE = "#2878B5"
 TEAL = "#26A69A"
@@ -244,6 +250,7 @@ def create_diagrams() -> tuple[Path, Path, Path]:
     gate_png = DOCS / f"{gate.name}.png"
     fingerprint_png = DOCS / "cascade_fingerprint.png"
     cairosvg.svg2png(url=str(DOCS / f"{pipeline.name}.svg"), write_to=str(pipeline_png), output_width=1800)
+    cairosvg.svg2pdf(url=str(DOCS / f"{pipeline.name}.svg"), write_to=str(DOCS / f"{pipeline.name}.pdf"))
     cairosvg.svg2png(url=str(DOCS / f"{gate.name}.svg"), write_to=str(gate_png), output_width=1800)
     fingerprint_svg = """<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
 <defs><clipPath id="clip"><circle cx="300" cy="300" r="278"/></clipPath></defs>
@@ -271,15 +278,63 @@ def add_paragraph(doc: Document, text: str, style: str | None = None):
     return p
 
 
-def create_docx(architecture_figure: Path) -> Path:
+def create_logo_mark() -> bytes:
+    with Image.open(SAAR_LOGO) as source:
+        mark = source.convert("RGBA").crop((42, 30, 288, 250))
+    pixels = mark.load()
+    for y in range(mark.height):
+        for x in range(mark.width):
+            red, green, blue, alpha = pixels[x, y]
+            if red < 35 and green < 50 and blue < 90:
+                pixels[x, y] = (red, green, blue, 0)
+    output = BytesIO()
+    mark.save(output, format="PNG")
+    return output.getvalue()
+
+
+def replace_template_brand_assets(presentation: Path) -> None:
+    blank = BytesIO()
+    Image.new("RGBA", (2, 2), (255, 255, 255, 0)).save(blank, format="PNG")
+    brand_mark = create_logo_mark()
+    replacements = {
+        "ppt/media/image1.png": blank.getvalue(),
+        "ppt/media/image2.png": blank.getvalue(),
+        "ppt/media/image3.png": blank.getvalue(),
+        "ppt/media/image5.png": blank.getvalue(),
+        "ppt/media/image6.png": brand_mark,
+        "ppt/media/image7.png": brand_mark,
+        "ppt/media/image8.png": brand_mark,
+    }
+
+    with zipfile.ZipFile(presentation, "r") as source:
+        names = set(source.namelist())
+        missing = replacements.keys() - names
+        if missing:
+            raise ValueError(f"Template branding assets changed; missing {sorted(missing)}")
+        with tempfile.NamedTemporaryFile(dir=presentation.parent, suffix=".pptx", delete=False) as temp:
+            temp_path = Path(temp.name)
+        try:
+            with zipfile.ZipFile(temp_path, "w") as updated:
+                for item in source.infolist():
+                    data = replacements.get(item.filename)
+                    updated.writestr(item, data if data is not None else source.read(item.filename))
+            os.replace(temp_path, presentation)
+        finally:
+            temp_path.unlink(missing_ok=True)
+
+
+def create_docx(architecture_figure: Path, pipeline_figure: Path) -> Path:
     doc = Document()
     section = doc.sections[0]
-    section.top_margin = Inches(0.55)
+    section.top_margin = Inches(0.85)
     section.bottom_margin = Inches(0.55)
     section.left_margin = Inches(0.7)
     section.right_margin = Inches(0.7)
-    section.header_distance = Inches(0.25)
+    section.header_distance = Inches(0.12)
     section.footer_distance = Inches(0.25)
+    logo_header = section.header.paragraphs[0]
+    logo_header.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    logo_header.add_run().add_picture(str(SAAR_LOGO), width=Inches(0.65))
 
     styles = doc.styles
     styles["Normal"].font.name = "Aptos"
@@ -321,8 +376,8 @@ def create_docx(architecture_figure: Path) -> Path:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(1)
-    p.add_run().add_picture(str(architecture_figure), width=Inches(6.7))
-    caption = doc.add_paragraph("Cascade Hunter workflow and local-pilot validation scope.", style="Caption")
+    p.add_run().add_picture(str(pipeline_figure), width=Inches(6.7))
+    caption = doc.add_paragraph("Cascade Hunter workflow and submission-validation scope.", style="Caption")
     caption.alignment = WD_ALIGN_PARAGRAPH.CENTER
     caption.paragraph_format.space_after = Pt(3)
     doc.add_heading("Why the search is structured this way", level=1)
@@ -340,16 +395,15 @@ def create_docx(architecture_figure: Path) -> Path:
         doc,
         "The repository reports four focused checks: the noise-free-current property (G0), agreement "
         "between the forward operator and generator (G1), recovery of the true cascade (G2), and "
-        "distinguishability of important neighboring candidates (G3). On a small local dataset containing "
-        "four computed theory cascades, the operator matched the generator to about 10⁻¹³ relative error. "
-        "A paired benchmark on 18 fresh local maps reported a 1.00 near-hit rate for the hunter at each "
-        "difficulty level, versus 1.00 / 1.00 / 0.83 for the baseline."
+        "distinguishability of important neighboring candidates (G3). On the official 60-map dev split, "
+        "Cascade Hunter reached 1.00 near-hit rate for easy and medium maps and 0.90 for hard maps, "
+        "with exact hits of 1.00 / 1.00 / 0.60; overall near-hit rate was 0.975."
     )
     add_paragraph(
         doc,
-        "These local results are encouraging but are not an official test-set score: the local grid has "
-        "only four cascades, while the challenge grid has 86. The full official dataset, full-grid "
-        "identifiability checks, and stratified uncertainty intervals remain the appropriate next validation."
+        "The official 240-map test score is withheld by the challenge, so it cannot be stated or inferred "
+        "from dev. Final submission readiness depends on publishing the test submission, preserving the "
+        "reproducing commit, and completing the short video and 1–2 page summary."
     )
     doc.add_heading("Real-data interpretation", level=1)
     add_paragraph(
@@ -362,11 +416,9 @@ def create_docx(architecture_figure: Path) -> Path:
     doc.add_heading("Recommended next steps", level=1)
     add_paragraph(
         doc,
-        "1. Run the official 86-cascade checks and the complete 240-map test benchmark; publish per-level "
-        "scores and bootstrap intervals.\n"
-        "2. Save reproducible fit/residual plots for representative real panels and compare IPT with QMC "
-        "before making physical claims.\n"
-        "3. Publish the exact environment, command, and result artifact alongside the public repository."
+        "1. Submit the final test CSV and uncertainties from the verified public commit.\n"
+        "2. Record the required 2-minute project video and keep the 1–2 page summary concise.\n"
+        "3. Preserve the public repository, README, results, and reproduction command."
     )
     doc.add_heading("Reproduce", level=1)
     code = add_paragraph(doc, "pip install -e \".[hunt]\" && bash scripts/run_all.sh")
@@ -445,7 +497,7 @@ def remove_slide_body(slide) -> None:
             shape._element.getparent().remove(shape._element)
 
 
-def create_deck(architecture_figure: Path) -> Path:
+def create_deck(architecture_figure: Path, pipeline_figure: Path) -> Path:
     prs = Presentation(str(TEMPLATE))
     if len(prs.slides) != 12:
         raise ValueError(f"Expected 12 template slides, found {len(prs.slides)}")
@@ -549,16 +601,16 @@ def create_deck(architecture_figure: Path) -> Path:
     replace_text_in_slide(
         slides[8],
         {
-            "Programme": "Local pilot benchmark (n = 18)",
-            "Accueil et café": "All three parameters match",
-            "Ouverture et présentation de la communauté": "Near θ: |Δθ| ≤ 0.02°",
-            "Panel : l'IA au service des défis locaux": "Near ε: |Δε| ≤ 1",
-            "Ateliers en petits groupes": "w₀/w₁ must match exactly",
-            "Clôture et networking": "Near-hit score weighted 1:2:3 by difficulty",
+            "Programme": "Official dev benchmark (n = 60)",
+            "Accueil et café": "Easy exact / near: 1.00 / 1.00",
+            "Ouverture et présentation de la communauté": "Medium exact / near: 1.00 / 1.00",
+            "Panel : l'IA au service des défis locaux": "Hard exact / near: 0.60 / 0.90",
+            "Ateliers en petits groupes": "Overall near-hit: 0.975",
+            "Clôture et networking": "Test score remains withheld",
             "AI4Good Cameroun  ·  Kickoff communautaire": "07  ·  EVALUATION",
         },
     )
-    replace_occurrences(slides[8], "[00:00]", ["EXACT", "NEAR θ", "NEAR ε", "w₀/w₁", "SCORE"])
+    replace_occurrences(slides[8], "[00:00]", ["EASY", "MEDIUM", "HARD", "OVERALL", "TEST"])
     replace_text_in_slide(
         slides[9],
         {
@@ -574,10 +626,10 @@ def create_deck(architecture_figure: Path) -> Path:
             "G1 · Operator ≈ 10⁻¹³",
             "G2 · Recovery checked",
             "G3 · Neighbors distinguished",
-            "18 local maps",
-            "Near-hit 1.00 per level",
-            "Four theory nodes",
-            "Not official benchmark",
+            "60 official dev maps",
+            "Official dev 0.975",
+            "86 theory nodes",
+            "240 test score withheld",
         ],
     )
     replace_text_in_slide(
@@ -595,7 +647,7 @@ def create_deck(architecture_figure: Path) -> Path:
     cmd.text_frame.text = "pip install -e \".[hunt]\" && bash scripts/run_all.sh"
     cmd.text_frame.paragraphs[0].font.size = PptPt(15)
     slides[4].shapes.add_picture(
-        str(architecture_figure),
+        str(pipeline_figure),
         PptInches(10.55),
         PptInches(2.2),
         width=PptInches(8.95),
@@ -604,10 +656,10 @@ def create_deck(architecture_figure: Path) -> Path:
         slides[11],
         {
             "Merci": "Next steps",
-            "Restons en contact": "Local results are promising, not official.",
-            "LinkedIn   [LIEN]": "Run the official 86-cascade / 240-map benchmark",
-            "Instagram   [LIEN]": "Publish per-level scores and bootstrap intervals",
-            "E-mail   [LIEN]": "Compare real-data fits with QMC and residual maps",
+            "Restons en contact": "Submission-ready deliverables need final export.",
+            "LinkedIn   [LIEN]": "Publish final test CSV from the public commit",
+            "Instagram   [LIEN]": "Record the 2-minute project video",
+            "E-mail   [LIEN]": "Finish the 1–2 page summary",
             "Hub Leaders Cameroon : Melvin Fokam · Yvan Pimi": "Code: github.com/omniscale-ai/cascade-hunters",
         },
     )
@@ -635,8 +687,21 @@ def create_deck(architecture_figure: Path) -> Path:
             run.font.size = PptPt(25 if paragraph.text == "GITHUB" else 18)
             run.font.bold = paragraph.text == "GITHUB"
             run.font.color.rgb = __import__("pptx").dml.color.RGBColor.from_string(NAVY.lstrip("#"))
+    slides[0].shapes.add_picture(
+        str(SAAR_LOGO),
+        PptInches(13.0),
+        PptInches(2.35),
+        width=PptInches(5.1),
+    )
+    slides[11].shapes.add_picture(
+        str(SAAR_LOGO),
+        PptInches(16.45),
+        PptInches(7.05),
+        width=PptInches(3.35),
+    )
     out = DOCS / "Cascade_Hunter_Project_Presentation.pptx"
     prs.save(out)
+    replace_template_brand_assets(out)
     return out
 
 
@@ -655,10 +720,13 @@ def export_pdf(source: Path) -> Path:
 def main() -> None:
     if not TEMPLATE.exists():
         raise FileNotFoundError(f"PowerPoint template is missing: {TEMPLATE}")
+    if not SAAR_LOGO.exists():
+        raise FileNotFoundError(f"SAAR Lab logo is missing: {SAAR_LOGO}")
     subprocess.run([sys.executable, str(DOCS / "make_figures.py")], check=True)
+    pipeline_figure, gate_figure, fingerprint_figure = create_diagrams()
     architecture_figure = DOCS / "cascade_hunter_architecture.png"
-    docx = create_docx(architecture_figure)
-    pptx = create_deck(architecture_figure)
+    docx = create_docx(architecture_figure, pipeline_figure)
+    pptx = create_deck(architecture_figure, pipeline_figure)
     for path in (docx, pptx):
         export_pdf(path)
     print("\n".join(str(path) for path in (docx, pptx)))

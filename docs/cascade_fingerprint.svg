@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+<defs><clipPath id="clip"><circle cx="300" cy="300" r="278"/></clipPath></defs>
+<circle cx="300" cy="300" r="288" fill="#ffffff" stroke="#2878B5" stroke-width="12"/>
+<g clip-path="url(#clip)">
+<rect x="22" y="22" width="556" height="556" fill="#F2F7FA"/>
+<path d="M118 430V150M118 430H492" fill="none" stroke="#607080" stroke-width="5"/>
+<path d="M130 375 C185 365 187 235 242 225 C287 218 293 346 342 338 C390 330 388 178 452 165"
+ fill="none" stroke="#26A69A" stroke-width="12" stroke-linecap="round"/>
+<path d="M130 400 C184 393 191 288 242 278 C287 271 296 372 342 365 C391 355 400 225 452 212"
+ fill="none" stroke="#2878B5" stroke-width="8" stroke-linecap="round" opacity=".8"/>
+<text x="295" y="495" text-anchor="middle" fill="#16324F" font-family="Arial,sans-serif"
+ font-size="25" font-weight="700">CASCADE FINGERPRINT</text>
+<text x="295" y="531" text-anchor="middle" fill="#607080" font-family="Arial,sans-serif"
+ font-size="19">SCHEMATIC · NOT MEASURED DATA</text>
+</g></svg>

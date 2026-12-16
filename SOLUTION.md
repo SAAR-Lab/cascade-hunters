@@ -22,11 +22,9 @@ Code: `src/cascade_hunters/hunt/` (the starter kit is unchanged). Tests: `tests/
 
 ## Pipeline
 
-```
-map ──► proposers ─────────────► exact fit of the shortlist ──► widen if the best fit is bad ──► calibrated p ──► near-mass decision
-        table search (physics)     profiled misfit on current      k = 10 → 20 → 40 → 86           softmax of −log R    argmax_j Σ_k A[j,k] p_k
-        ∪ CNN (optional)                                                                                              finite sigmas with floors
-```
+![Cascade Hunter pipeline](docs/cascade_hunter_pipeline.png)
+
+Editable Excalidraw source: [cascade_hunter_pipeline.excalidraw](docs/cascade_hunter_pipeline.excalidraw)
 
 | Step | Module | What it does |
 | --- | --- | --- |
@@ -266,5 +264,7 @@ amplitude does not measure eps inside the grid. Planar tunnelling averages over 
 - [Project presentation (PowerPoint)](docs/Cascade_Hunter_Project_Presentation.pptx)
 - [Project presentation (PDF)](docs/Cascade_Hunter_Project_Presentation.pdf)
 - [Editable Excalidraw architecture source](docs/cascade_hunter_architecture.excalidraw)
+- [Editable Excalidraw pipeline figure](docs/cascade_hunter_pipeline.excalidraw)
+- [SAAR Lab logo asset](docs/SAAR_Lab_Logo.png)
 
-The deck follows the supplied presentation template and uses one hand-drawn-style architecture figure. The earlier charts and draft figures have been removed.
+The deck follows the supplied presentation template, uses the SAAR Lab branding, and includes one hand-drawn-style architecture figure. The earlier charts and draft figures have been removed.

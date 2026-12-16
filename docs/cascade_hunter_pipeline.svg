@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="430" viewBox="0 0 1400 430">
+<style>
+text{font-family:Arial,Helvetica,sans-serif;fill:#16324F}
+.heading{font-size:27px;font-weight:700}.sub{font-size:16px;fill:#607080}
+.title{font-size:19px;font-weight:700}.detail{font-size:15px;fill:#607080}
+.arrow{stroke:#607080;stroke-width:3;fill:none;marker-end:url(#arrow)}
+.note{font-size:14px;fill:#607080}
+</style>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#607080"/></marker></defs>
+<text x="48" y="52" class="heading">Cascade Hunter: analysis by synthesis</text>
+<text x="48" y="82" class="sub">A shortlist is only a proposal; the final ranking comes from reproducing the measured current.</text>
+<path d="M265,217 L325,217" class="arrow"/>
+<path d="M535,217 L595,217" class="arrow"/>
+<path d="M805,217 L865,217" class="arrow"/>
+<path d="M1075,217 L1135,217" class="arrow"/>
+<rect x="55" y="150" width="210" height="135" rx="16" fill="#ffffff" stroke="#2878B5" stroke-width="3"/><text x="160.0" y="193" text-anchor="middle" class="title">Observed map</text><text x="160.0" y="229" text-anchor="middle" class="detail">current + dI/dV</text>
+<rect x="325" y="150" width="210" height="135" rx="16" fill="#ffffff" stroke="#26A69A" stroke-width="3"/><text x="430.0" y="193" text-anchor="middle" class="title">Propose</text><text x="430.0" y="229" text-anchor="middle" class="detail">gate-map search\n+ optional CNN</text>
+<rect x="595" y="150" width="210" height="135" rx="16" fill="#ffffff" stroke="#E8A838" stroke-width="3"/><text x="700.0" y="193" text-anchor="middle" class="title">Fit exactly</text><text x="700.0" y="229" text-anchor="middle" class="detail">profile instrument\nparameters</text>
+<rect x="865" y="150" width="210" height="135" rx="16" fill="#ffffff" stroke="#2878B5" stroke-width="3"/><text x="970.0" y="193" text-anchor="middle" class="title">Calibrate</text><text x="970.0" y="229" text-anchor="middle" class="detail">candidate\nprobabilities</text>
+<rect x="1135" y="150" width="210" height="135" rx="16" fill="#ffffff" stroke="#26A69A" stroke-width="3"/><text x="1240.0" y="193" text-anchor="middle" class="title">Decide</text><text x="1240.0" y="229" text-anchor="middle" class="detail">maximize expected\nnear-hit</text>
+<text x="48" y="400" class="note">Conceptual diagram; no measured values shown.</text>
+</svg>

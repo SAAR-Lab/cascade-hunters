@@ -6,6 +6,8 @@ A challenge of the [Machine Learning for Microscopy Hackathon 3](https://kalinin
 > inverts the public generator on the noise-free current channel, with a gate-map table search, profiled
 > transmission and column scales, calibrated probabilities and a near-mass decision. Read [SOLUTION.md](SOLUTION.md);
 > reproduce with `pip install -e ".[hunt]" && bash scripts/run_all.sh`; unit tests: `pytest -q`.
+> Submission deliverables: [project write-up](docs/Cascade_Hunter_Project_Write-Up.pdf), [presentation](docs/Cascade_Hunter_Project_Presentation.pdf),
+> and editable [pipeline figure](docs/cascade_hunter_pipeline.excalidraw).
 > The starter kit below is unchanged.
 
 Twist two graphene sheets by ~1.1° and the electrons start to behave collectively. In tunnelling spectra this shows up as a *cascade*:
