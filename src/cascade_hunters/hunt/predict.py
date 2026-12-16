@@ -9,7 +9,7 @@ Per-map results (answer, misfit of every fitted cascade, fitted instrument param
 import argparse, csv, json, os, time
 from pathlib import Path
 from ..io import pseudo_ids, load_pseudo
-from .decide import validate_rows
+from .decide import validate_rows, decide, probabilities
 
 _H = None
 _OPTS = {}
@@ -25,7 +25,13 @@ def _init(opts):
 def _one(pid):
     cache = Path(_OPTS["cache"]) / f"{pid}.json"
     if cache.exists():
-        return json.loads(cache.read_text())
+        # the fits are cached; the decision is recomputed with the current calibration and decision rule
+        ans = json.loads(cache.read_text())
+        mis = ans["misfit"]
+        if _OPTS["edge_prior"]:
+            mis = {n: m + ans["edge_penalty"].get(n, 0.0) / ans["n_cols"] for n, m in mis.items()}
+        ans.update(decide(probabilities(mis, _H.cal["tau"]), _H.index, _H.A))
+        return ans
     pe = load_pseudo(pid, _OPTS["split"])
     ans = _H.predict(pe["current"], pe["gate"], pe["didv"])
     ans["id"] = pid; ans["level"] = pe["meta"].get("level")

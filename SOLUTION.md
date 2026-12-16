@@ -105,3 +105,32 @@ neighbours and the full bench need the official data.
 pseudo-experiments drawn the official way. We used it to test the whole pipeline on four cascades we computed
 ourselves (θ = 1.05°, ε = 5–8, w0/w1 = 0.8) where huggingface.co was unreachable. **Those numbers are not an
 estimate of the test score**: that needs the 86 official cascades (`bench.py` on the real data).
+
+## Results on the official data (16 December 2026)
+
+Run on the official Hugging Face dataset (86 IPT cascades, 60 dev maps, 240 test maps from the secret seed).
+
+| Check | Result |
+| --- | --- |
+| G0 on the official **test** split (240 maps) | roughness median 4.5e-3, max 3.0e-2; generator with `current_noise = 0`: 5.0e-3 / 2.5e-2; with 0.005 nA: 1.0e-1. Verdict: noise-free. Dev split: same verdict |
+| G1 on the official cascades (24 maps) | operator vs generator 3.4e-14; misfit at the true parameters 4.4e-15 |
+| Dev split (60 maps, answers known) | **near 1.00 / 1.00 / 0.95, overall 0.975** (baseline 0.833); exact 1.00 / 1.00 / 0.90. The true cascade has the lowest misfit on 59 of 60 maps (smallest margin to the next cascade ×3.1) |
+
+The one dev miss (pe_2730, hard, miscalibrated) was a failed optimisation, not a lack of identifiability: from the
+usual starts (tip gating γ_tip = 0) the true cascade stalled at 2.6e-2 per column and ranked 18th; from
+γ_tip = +1.2 meV/ν it reaches 6e-4, ten times better than the best wrong cascade (6.9e-3).
+
+Changes made after running on the official data:
+- **Speed (same results).** `objective.varpro` solves the normal equations with per-column Gram matrices
+  computed once (an error δ in the transmission changes the misfit only at O(δ²)); `render.Operator` crops the
+  broadened rows to the bias window ± 60 meV. One fit: ~200 s → ~13 s; G1 and the unit tests unchanged.
+- **Rescue** (`Hunter.rescue`, `fit.GAMMA_STARTS`): when no cascade fits below 1e-3 per column after widening to
+  all 86, the 24 best are refitted from γ_tip = ±1.2 starts, then the finer pass on the best two.
+- **Decision tie tolerance** (`decide.TIE_TOL = 0.01`): an expected near-hit within 0.01 of the best counts as a
+  tie and goes to the most probable node, as the code comment intended (a 1e-9 tolerance let stray mass of ~1e-4
+  move answers to a neighbour). Dev: same near-hit rate, exact 0.70 / 0.95 / 0.60 → 1.00 / 1.00 / 0.90.
+- **Calibration**: τ = 0.44, fitted on the dev fits (`models/calibration.json`); it barely matters because the
+  misfit gaps are large.
+- `predict` recomputes the decision from the cached misfits, so recalibrating does not refit.
+
+Cost on 14 workers (16-core machine): about 8–10 min per map per worker, 66 min for the 60 dev maps.

@@ -36,6 +36,12 @@ def local_grid(q):
 EXTRA_STARTS = {"mid": np.r_[np.zeros(8), [0.5, 0.5, 0.5, 0.5], 0.5],
                 "T-only": np.r_[np.zeros(8), [0.8, 0.02, 0.02, 0.3], 0.3],
                 "gauss-only": np.r_[np.zeros(8), [0.02, 0.02, 0.8, 0.3], 0.3]}
+# Tip gating couples to the gate map (both move features along nu), and from gamma_tip = 0 the fit can stall in a
+# wrong (gamma, gate map) basin at level hard, where |gamma_tip| reaches 1.3 meV per nu (dev map pe_2730: the true
+# cascade fitted at 2.6e-2 per column from the usual starts, at 6e-4 from gamma = +1.2). Used by the pipeline's rescue.
+GAMMA_STARTS = {f"{b} gamma{s:+.1f}": np.r_[np.zeros(4), [s], np.zeros(3), br]
+                for s in (-1.2, 1.2) for b, br in (("weak", [0.02, 0.02, 0.02, 0.02, 0.02]),
+                                                    ("strong", [1.2, 1.2, 1.2, 1.2, 1.0]))}
 
 
 @dataclass

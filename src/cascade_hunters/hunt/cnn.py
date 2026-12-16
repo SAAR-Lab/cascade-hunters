@@ -59,7 +59,7 @@ def predict_logp(model, current, didv, gate):
         return torch.log_softmax(model(x), 1)[0].numpy()
 
 
-# ------------------------------------------------------------------ data
+# ---- data
 def _draw(args):
     """One training map: (features, class index). args = (seed, names)."""
     seed, names = args

@@ -13,7 +13,7 @@ import numpy as np
 from ..io import theory_index, load_theory
 from .._pseudoexp import Grid
 from .render import Operator
-from .fit import fit
+from .fit import fit, GAMMA_STARTS
 from .propose import TableProposer, CNNProposer, shortlist
 from .decide import probabilities, decide, near_matrix, load_calibration
 from .nuisance import to_params
@@ -24,7 +24,7 @@ GRID_STEP = 1.0              # V, gate step of the Wong 2020 low-resolution grid
 
 class Hunter:
     def __init__(self, k=10, widen=(20, 40, None), bad_fit=2e-4, widen_above=1e-3, cnn=None, calibration=None, edge_prior=False,
-                 names=None, verbose=False):
+                 names=None, verbose=False, rescue_k=24):
         self.index = [r for r in theory_index() if names is None or r["name"] in names]
         self.names = [r["name"] for r in self.index]
         self.byname = {r["name"]: r for r in self.index}
@@ -34,9 +34,9 @@ class Hunter:
         self.cnn = CNNProposer(cnn, self.names) if cnn else None
         self.cal = load_calibration(calibration) if isinstance(calibration, (str, type(None))) else calibration
         self.k, self.widen, self.bad_fit, self.widen_above = k, widen, bad_fit, widen_above
-        self.edge_prior, self.verbose = edge_prior, verbose
+        self.edge_prior, self.verbose, self.rescue_k = edge_prior, verbose, rescue_k
 
-    # --------------------------------------------------------------- edge prior (ablation, off by default)
+    # - edge prior (ablation, off by default)
     def _edge_penalty(self, name, fitq, gate):
         """Generator artefact: columns outside the true cascade's filling range are removed. Penalise a fit whose
         gate map would keep a missing neighbour column, or whose outer columns fall outside its range."""
@@ -55,7 +55,26 @@ class Hunter:
                 pen += 1.0
         return pen
 
-    # --------------------------------------------------------------- main
+    # - rescue of a map with no convincing fit
+    def rescue(self, fits, y, gate, log):
+        """No cascade fitted below widen_above: refit the rescue_k best (first-pass misfit) from tip-gating starts
+        (fit.GAMMA_STARTS), then the finer second pass on the best two. Keeps a refit only if it is better."""
+        order = sorted(fits, key=lambda n: fits[n].per_column)[: self.rescue_k]
+        for n in order:
+            f2 = fit(self.ops[n], y, gate, second_pass=False, starts=GAMMA_STARTS)
+            self.ops[n].clear()
+            if f2.misfit < fits[n].misfit:
+                fits[n] = f2
+        for n in sorted(order, key=lambda n: fits[n].per_column)[:2]:
+            f2 = fit(self.ops[n], y, gate, second_pass=True, starts={"from-rescue": fits[n].q})
+            self.ops[n].clear()
+            if f2.misfit < fits[n].misfit:
+                fits[n] = f2
+        best = min(fits, key=lambda n: fits[n].per_column)
+        log.append(dict(k="rescue", n_fitted=len(order), best=best, best_misfit=fits[best].per_column))
+        return fits, best
+
+    # - main
     def predict(self, current, gate, didv=None):
         t0 = time.time()
         y = np.asarray(current, float); gate = np.asarray(gate, float)
@@ -83,8 +102,10 @@ class Hunter:
                             best_misfit=fits[best].per_column))
             if fits[best].per_column <= self.widen_above or len(fits) == len(self.names):
                 break
+        if self.rescue_k and fits[best].per_column > self.widen_above:
+            fits, best = self.rescue(fits, y, gate, log)
         mis = {n: f.per_column for n, f in fits.items()}
-        edge = {n: self._edge_penalty(n, fits[n].q, gate) for n in fits}
+        edge ={n: self._edge_penalty(n, fits[n].q, gate) for n in fits}
         if self.edge_prior:
             mis = {n: m + edge[n] / len(gate) for n, m in mis.items()}
         p = probabilities(mis, self.cal["tau"])
