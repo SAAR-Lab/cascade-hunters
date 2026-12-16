@@ -80,8 +80,20 @@ def main(argv=None):
     ap.add_argument("--calibration", default="models/calibration.json")
     ap.add_argument("--edge_prior", action="store_true", help="use the gate-clipping artefact (ablation only)")
     ap.add_argument("--cache", default=None)
+    ap.add_argument("--shard", default=None, help="i/n: only every n-th map from the i-th (0-based), for CI matrices")
+    ap.add_argument("--require_cached", action="store_true",
+                    help="fail instead of fitting if a map has no cached fit (assembling sharded runs)")
     a = ap.parse_args(argv)
-    run(a.split, a.out, a.workers, a.k, a.cnn, a.calibration, a.edge_prior, a.cache)
+    ids = pseudo_ids(a.split)
+    if a.shard:
+        i, n = (int(x) for x in a.shard.split("/"))
+        ids = ids[i::n]
+    if a.require_cached:
+        cache = Path(a.cache or f".hunt_cache/{a.split}" + ("_edges" if a.edge_prior else ""))
+        missing = [i for i in ids if not (cache / f"{i}.json").exists()]
+        if missing:
+            raise SystemExit(f"{len(missing)} maps have no cached fit in {cache}: {missing[:10]}")
+    run(a.split, a.out, a.workers, a.k, a.cnn, a.calibration, a.edge_prior, a.cache, ids=ids)
 
 
 if __name__ == "__main__":

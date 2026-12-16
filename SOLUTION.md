@@ -134,3 +134,36 @@ Changes made after running on the official data:
 - `predict` recomputes the decision from the cached misfits, so recalibrating does not refit.
 
 Cost on 14 workers (16-core machine): about 8–10 min per map per worker, 66 min for the 60 dev maps.
+
+## Running everything on GitHub Actions
+
+- `.github/workflows/ci.yml`: unit tests on every push and pull request (toy cascades, no dataset).
+- `.github/workflows/pipeline.yml` (Actions tab → *pipeline* → *Run workflow*): the whole run, end to end.
+  1. `prepare`: dataset download (cached by dataset revision), unit tests, gates G0 (test and dev, blocking) and G1.
+  2. `fit`: 15 parallel shards (dev 3, test 12; `predict --shard i/n`), ~1 h each on a 4-vCPU runner. Fits are
+     cached per map and saved even after a timeout, so re-running a failed shard resumes it; the cache key hashes
+     the fitting code only.
+  3. `task2`: τ calibrated on the dev fits (`hunt.calibrate`), dev score, `submissions/hunter_test.csv`;
+     `--require_cached` makes it fail if any map is missing instead of silently refitting.
+  4. `task3`: the four STM panels (Wong 2020 fig. 1c low/high res, Oh 2021 fig. 1c/1d; dI/dV, |ν| ≤ 3.9,
+     86 cascades each) and the IPT vs QMC bias (`hunt.task3 features`, `hunt.task3 blind`).
+  5. `report`: `results/REPORT.md` (`hunt.report`) in the run summary and the `results` artifact; with
+     *commit_results* checked, the submission, calibration and report are committed back.
+- `scripts/run_all.sh` runs the same sequence on one machine.
+
+## Task 3 engine changes for real data
+
+- Only the flat-band columns are fitted (|ν| ≤ 3.9 under the authors' calibration; `--nu_window`) and, for dI/dV,
+  |V| ≤ 60 mV (`--emax`). Beyond |ν| = 4 the remote bands are the brightest features of the maps; kept, they
+  dragged the gate map and the broadening (Wong 2020 fig. 1c: χ²/dof 3640 → 1070, prior penalty 451 → 21).
+- Wider bounds than for the pseudo-experiments (`explore.LO_R/HI_R`): σ_E up to 20 meV, σ_ν up to 0.3,
+  dE0 ±10 meV, γ_tip ±8 meV/ν, transmission background. Otherwise the unmodelled broadening went into the measured
+  temperature and lock-in amplitude.
+- Starts from tip gating ±1.2 meV/ν as in task 2, and the fits over the 86 cascades run in parallel (`--workers`).
+- IPT vs QMC (`hunt.task3 features`): the total width of the pinned windows over ν ∈ [0, 4) is 2.60 for the QMC
+  reference (cascade_plot_2: THF, no strain, 11.6 K, the IPT grid's model and temperature) and at most 2.15 over
+  the 86 IPT nodes (1.65–1.80 at θ ≈ 1.05°, w0/w1 = 0.8, ε = 6). IPT narrows the windows by about 30 %, and the
+  width grows with ε, so an IPT fit of a QMC-like sample is pushed to large ε: read a large fitted ε as biased
+  upward. The QMC run's (θ, ε, w0/w1) are not stated in its README; we assume the THF set of Rai, Crippa et al.
+- The theory μ(ν) stored with the IPT grid (~200 meV over ν = 0–3.5 at ε = 6) includes the uniform Hartree term
+  and is not comparable as is with the measured μ(ν) (~20 meV); only the jumps at integer fillings would be.

@@ -20,11 +20,23 @@ import argparse, csv, json, re
 from pathlib import Path
 import numpy as np
 from scipy.optimize import least_squares
-from ..io import theory_index, load_theory, load_experiment
+from ..io import theory_index, load_theory, load_experiment, gate_to_nu as nominal_nu
 from .render import Operator
 from .nuisance import KEYS, SCALE, LO, HI, CONT, STARTS, DV, to_params
 from .objective import chi2_vector, misfit_columns
 from . import gatemap
+from .fit import GAMMA_STARTS
+
+# Real data need wider bounds than the pseudo-experiments (nuisance.LO/HI cover the official generator only): with
+# them, the Wong 2020 fit put sigma_E, V_mod, T and dE0 on their bounds and paid ~400 of prior penalty for a lock-in
+# amplitude of 7.5 mV, because the measured peaks are much broader than the IPT ones. The unmodelled broadening
+# (lifetime, disorder, strain) belongs in sigma_E and the filling smear, not in the measured T and lock-in.
+LO_R, HI_R = LO.copy(), HI.copy()
+LO_R[3], HI_R[3] = -10.0, 10.0          # dE0: +-10 meV
+LO_R[4], HI_R[4] = -8.0, 8.0            # tip gating: +-8 meV per nu (the fit sat on -3 for Wong 2020)
+LO_R[[5, 6, 7]], HI_R[[5, 6, 7]] = -10.0, 10.0   # transmission background kappa, c1, c2
+HI_R[10] = 10.0                         # sigma_E up to 20 meV
+HI_R[11] = 6.0                          # sigma_nu up to 0.3
 
 
 def noise_level(y):
@@ -66,10 +78,15 @@ def _prior_residuals(q, pr):
     return np.array(out)
 
 
-def fit_real(op, y, gate, channel, sigma, pr, nfev=80):
-    """Gate map by table search (misfit), then least squares on chi^2 + priors; two broadening starts."""
+def fit_real(op, y, gate, channel, sigma, pr, nfev=80, gamma_starts=True):
+    """Gate map by table search (misfit), then least squares on chi^2 + priors; two broadening starts, and with
+    gamma_starts also both from tip gating +-1.2 meV per nu (task 2: from gamma = 0 the fit can stall in a wrong
+    (gamma, gate map) basin; the Wong 2020 meta notes tip-induced gating in the real data)."""
     best = None
-    for q0 in STARTS.values():
+    starts = dict(STARTS)
+    if gamma_starts:
+        starts.update({k: v for k, v in GAMMA_STARTS.items() if k.startswith("strong")})
+    for q0 in starts.values():
         q = q0.copy()
         if "dV_per_nu" in pr:
             q[1] = (pr["dV_per_nu"][0] / DV - 1) / SCALE["dV"]
@@ -88,7 +105,7 @@ def fit_real(op, y, gate, channel, sigma, pr, nfev=80):
             return np.concatenate([chi2_vector(y, m, sigma), _prior_residuals(qq, pr)])
 
         # gate map also enters the priors: refit it jointly by a final small local refinement after LS
-        r = least_squares(f, np.clip(q[free], LO[free], HI[free]), bounds=(LO[free], HI[free]), diff_step=1e-4,
+        r = least_squares(f, np.clip(q[free], LO_R[free], HI_R[free]), bounds=(LO_R[free], HI_R[free]), diff_step=1e-4,
                           max_nfev=nfev)
         q[free] = r.x
         chi = float((chi2_vector(y, op.render(to_params(q), gate)[channel], sigma) ** 2).sum())
@@ -98,7 +115,19 @@ def fit_real(op, y, gate, channel, sigma, pr, nfev=80):
     return best
 
 
-def run(dataset, panel, channel=None, out=None, names=None):
+def _fit_one(job):
+    name, bias, y, gate, channel, sigma, pr = job
+    op = Operator(load_theory(name), bias=bias)
+    chi, pen, q = fit_real(op, y, gate, channel, sigma, pr)
+    mis = float(misfit_columns(y, op.render(to_params(q), gate)[channel]).mean())
+    return chi, pen, q, mis
+
+
+def run(dataset, panel, channel=None, out=None, names=None, workers=1, nu_window=3.9, emax=None):
+    """nu_window: keep only the gate columns with |nu| <= nu_window under the panel's nominal calibration. The
+    theory covers the flat bands (|nu| <= 4) only; beyond, the remote bands are the brightest features of the maps
+    and, kept, they drag the gate map and the broadening (Wong 2020 fig. 1c spans nu = -5.4..5.2).
+    emax: keep only |bias| <= emax mV (None: all)."""
     ex = load_experiment(dataset, panel)
     pm = ex["panel_meta"]
     bias, gate = np.asarray(ex["bias"], float), np.asarray(ex["gate"], float)
@@ -106,23 +135,36 @@ def run(dataset, panel, channel=None, out=None, names=None):
     y = np.asarray(ex[channel], float)
     if y.shape != (len(bias), len(gate)):
         raise ValueError(f"{dataset}/{panel}: {channel} has shape {y.shape}, expected (n_bias, n_gate)")
+    if nu_window is not None and (pm.get("gate_to_filling") or {}):
+        keep = np.abs(nominal_nu(gate, pm)) <= nu_window
+        gate, y = gate[keep], y[:, keep]
+    if emax is not None:
+        rows = np.abs(bias) <= emax
+        bias, y = bias[rows], y[rows]
     sigma = noise_level(y)
     pr = priors(pm)
     idx = [r for r in theory_index() if names is None or r["name"] in names]
+    jobs = [(r["name"], bias, y, gate, channel, sigma, pr) for r in idx]
+    if workers > 1:
+        from multiprocessing import Pool
+        with Pool(workers) as pool:
+            fits = pool.map(_fit_one, jobs, chunksize=1)
+    else:
+        fits = [_fit_one(j) for j in jobs]
     rows, best = [], None
-    for r in idx:
-        op = Operator(load_theory(r["name"]), bias=bias)
-        chi, pen, q = fit_real(op, y, gate, channel, sigma, pr)
-        dof = y.size - len(KEYS)
+    dof = y.size - len(KEYS)
+    for r, (chi, pen, q, mis) in zip(idx, fits):
         rows.append(dict(cascade=r["name"], theta=r["theta"], eps=r["eps"], w0w1=r["w0w1"], chi2_dof=chi / dof,
-                         prior_penalty=pen, **{k: v for k, v in to_params(q).items() if k in
+                         prior_penalty=pen, misfit_col=mis, **{k: v for k, v in to_params(q).items() if k in
                                                ("V_cnp", "dV_per_nu", "c_nl", "dE0", "gamma_tip", "T_exp", "V_mod",
                                                 "sigma_E", "sigma_nu", "r_cf", "kappa")}))
         if best is None or chi + pen < best[0]:
-            best = (chi + pen, r["name"], q, op)
-        print(f"{r['name']}: chi2/dof {chi / dof:.3f}  prior {pen:.1f}", flush=True)
+            best = (chi + pen, r["name"], q, None)
+        print(f"{r['name']}: chi2/dof {chi / dof:.3f}  prior {pen:.1f}  misfit/col {mis:.2e}", flush=True)
+    best = best[:3] + (Operator(load_theory(best[1]), bias=bias),)
     rows.sort(key=lambda r: r["chi2_dof"] * (y.size - len(KEYS)) + r["prior_penalty"])
-    res = dict(dataset=dataset, panel=panel, channel=channel, noise_sigma=sigma, priors=pr,
+    res = dict(dataset=dataset, panel=panel, channel=channel, noise_sigma=sigma, priors=pr, nu_window=nu_window,
+               emax=emax, n_cols=int(len(gate)), n_bias=int(len(bias)),
                measured_twist_deg=pm.get("twist_angle_deg"), best=rows[0], top5=rows[:5])
     if out:
         o = Path(out); o.mkdir(parents=True, exist_ok=True)
@@ -160,8 +202,12 @@ def main(argv=None):
     ap.add_argument("dataset"); ap.add_argument("panel")
     ap.add_argument("--channel", choices=["current", "didv"], default=None)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--nu_window", type=float, default=3.9)
+    ap.add_argument("--emax", type=float, default=None)
     a = ap.parse_args(argv)
-    res = run(a.dataset, a.panel, a.channel, a.out or f"explore/{a.dataset}_{a.panel}")
+    res = run(a.dataset, a.panel, a.channel, a.out or f"explore/{a.dataset}_{a.panel}", workers=a.workers,
+              nu_window=a.nu_window, emax=a.emax)
     print(json.dumps(dict(best=res["best"], measured_twist_deg=res["measured_twist_deg"]), indent=1, default=float))
 
 
