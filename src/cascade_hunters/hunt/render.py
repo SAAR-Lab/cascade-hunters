@@ -17,6 +17,7 @@ import numpy as np
 from .._pseudoexp import broaden, gate_to_nu, Grid, make_pseudo
 
 _XS, _WS = np.polynomial.hermite_e.hermegauss(7)
+CROP_MARGIN = 60.0          # meV, see Operator.__init__
 _WS = _WS / _WS.sum()
 
 
@@ -29,19 +30,33 @@ class Operator:
         self.bias = Grid.like("wong2020-low").bias if bias is None else np.asarray(bias, float)
         dw = np.diff(self.w)
         self.uniform = np.allclose(dw, dw[0], rtol=1e-9, atol=1e-12)
+        # The broadening needs the whole w grid, but the tip only samples V - shift with |shift| = |dE0 + gamma_tip nu|
+        # far below CROP_MARGIN (<= 3 + 3 |nu| meV within the fit bounds), so the broadened rows are cropped to the
+        # bias window plus that margin: same values, about 3x less work in the gather and the interpolation.
+        lo = np.searchsorted(self.w, self.bias.min() - CROP_MARGIN, side="right") - 1
+        hi = np.searchsorted(self.w, self.bias.max() + CROP_MARGIN, side="left") + 1
+        self._crop = slice(max(lo, 0), min(hi, len(self.w)))
+        self.wc = self.w[self._crop]
         self._cache = {}
 
-    # -------------------------------------------------------------- spectra
-    def _lb(self, T_exp, V_mod, sigma_E, r_cf):
-        """Broadened f + r_cf c for every theory filling, (n_nu, n_w); cached."""
-        key = (round(T_exp, 12), round(V_mod, 12), round(sigma_E, 12), round(r_cf, 12))
+    #  spectra
+    def _lb(self, T_exp, V_mod, sigma_E, r_cf, gap_d=0.0, gap_w=3.0):
+        """Broadened f + r_cf c for every theory filling, (n_nu, n_w); cached.
+
+        gap_d, gap_w: optional phenomenological dip at E_F, A(w) -> A(w) [1 - d exp(-w^2 / 2 gap_w^2)], applied before
+        the broadening (real data only, task 3: the symmetric-phase IPT and QMC cascades cannot open a gap at E_F;
+        the generator of the pseudo-experiments has none, so task 2 always uses d = 0)."""
+        key = (round(T_exp, 12), round(V_mod, 12), round(sigma_E, 12), round(r_cf, 12), round(gap_d, 12),
+               round(gap_w, 12))
         lb = self._cache.get(key)
         if lb is None:
             if len(self._cache) >= self.cache_size:
                 self._cache.pop(next(iter(self._cache)))
             L = self.c.Af + r_cf * self.c.Ac
+            if gap_d > 0:
+                L = L * (1.0 - gap_d * np.exp(-0.5 * (self.w / gap_w) ** 2))[None, :]
             with np.errstate(over="ignore"):
-                lb = broaden(L, self.w, T_exp, V_mod, sigma_E)
+                lb = np.ascontiguousarray(broaden(L, self.w, T_exp, V_mod, sigma_E)[:, self._crop])
             self._cache[key] = lb
         return lb
 
@@ -63,7 +78,7 @@ class Operator:
         """rows (n_col, n_w) evaluated at V - shift_j for every column j -> (n_bias, n_col), as np.interp."""
         V = self.bias
         x = V[:, None] - shifts[None, :]                       # (n_bias, n_col)
-        w = self.w
+        w = self.wc
         if self.uniform:
             f = (x - w[0]) / (w[1] - w[0])
             i = np.clip(np.floor(f).astype(int), 0, len(w) - 2)
@@ -76,7 +91,7 @@ class Operator:
         out = np.where(x <= w[0], rows[cols, 0], out)
         return np.where(x >= w[-1], rows[cols, -1], out)
 
-    # -------------------------------------------------------------- measurement
+    #  measurement
     def tau(self, p, tau_coef=None):
         """Transmission x tip DOS: the generator's form, or a Legendre series (coefficients from objective.varpro)."""
         V = self.bias
@@ -101,7 +116,7 @@ class Operator:
         is that Legendre series instead of the generator's exp(kappa V/100)(1 + c1 V + c2 V^2)."""
         gate = np.asarray(gate, float)
         nu = gate_to_nu(gate, p["V_cnp"], p["dV_per_nu"], p["c_nl"])
-        lb = self._lb(p["T_exp"], p["V_mod"], p["sigma_E"], p["r_cf"])
+        lb = self._lb(p["T_exp"], p["V_mod"], p["sigma_E"], p["r_cf"], p.get("gap_d", 0.0), p.get("gap_w", 3.0))
         idx, wts = self._weights(nu, p["sigma_nu"])
         rows = np.einsum("jk,jkw->jw", wts, lb[idx]) if idx.shape[1] > 1 else lb[idx[:, 0]]
         cur, didv = self._measure(rows, nu, p, tau_coef)
@@ -114,7 +129,7 @@ class Operator:
         and the coefficients b enter linearly, so they are profiled (objective.varpro) instead of searched."""
         gate = np.asarray(gate, float)
         nu = gate_to_nu(gate, p["V_cnp"], p["dV_per_nu"], p["c_nl"])
-        lb = self._lb(p["T_exp"], p["V_mod"], p["sigma_E"], p["r_cf"])
+        lb = self._lb(p["T_exp"], p["V_mod"], p["sigma_E"], p["r_cf"], p.get("gap_d", 0.0), p.get("gap_w", 3.0))
         idx, wts = self._weights(nu, p["sigma_nu"])
         rows = np.einsum("jk,jkw->jw", wts, lb[idx]) if idx.shape[1] > 1 else lb[idx[:, 0]]
         V = self.bias
@@ -127,7 +142,7 @@ class Operator:
 
     def bank(self, p, tau_coef=None):
         """Model column at every theory filling (gate map ignored, sigma_nu ignored): current (n_bias, n_nu)."""
-        lb = self._lb(p["T_exp"], p["V_mod"], p["sigma_E"], p["r_cf"])
+        lb = self._lb(p["T_exp"], p["V_mod"], p["sigma_E"], p["r_cf"], p.get("gap_d", 0.0), p.get("gap_w", 3.0))
         cur, didv = self._measure(lb, self.tnu, p, tau_coef)
         return cur, didv
 

@@ -19,7 +19,7 @@ from scipy.signal import fftconvolve
 KB = 0.08617333  # meV / K
 
 
-# ----------------------------------------------------------------------------- theory source
+# --------------- theory source
 @dataclass
 class TheoryCascade:
     w: np.ndarray            # (n_w,) meV, relative to E_F
@@ -55,7 +55,7 @@ class TheoryCascade:
         return cls(w, nus, Af, Ac, meta)
 
 
-# ----------------------------------------------------------------------------- priors
+# --------------- priors
 # Defaults calibrated on Wong et al. 2020 (Zenodo 3653524), Fig. 1 low-res raw data, where marked [W].
 DEFAULT_PRIOR = {
     "r_cf":          ("loguniform", 0.1, 1.0),      # c weight relative to f at the tip (AA site)
@@ -106,7 +106,7 @@ def nuisance_off():
     return p
 
 
-# ----------------------------------------------------------------------------- grid
+# --------------- grid
 @dataclass
 class Grid:
     bias: np.ndarray   # mV
@@ -121,7 +121,7 @@ class Grid:
         raise ValueError(name)
 
 
-# ----------------------------------------------------------------------------- kernels
+# --------------- kernels
 def _kernel(x, kind, s):
     """Normalised (sum = 1) kernel sampled on offsets x; s <= 0 or narrower than the grid -> delta."""
     dx = x[1] - x[0]
@@ -157,7 +157,7 @@ def _pink(n, rng):
     return x / (x.std() + 1e-12)
 
 
-# ----------------------------------------------------------------------------- forward model
+# --------------- forward model
 def gate_to_nu(gate, V_cnp, dV_per_nu, c_nl=0.0):
     """Inverse of V_g = V_cnp + nu*dV + c_nl*nu^2."""
     if abs(c_nl) < 1e-12:

@@ -13,3 +13,4 @@ explore/
 results/
 models/*.pt
 .pytest_cache/
+data_local/

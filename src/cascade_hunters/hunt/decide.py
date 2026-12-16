@@ -17,6 +17,7 @@ import numpy as np
 
 R0 = 1e-7                      # misfit floor (float32 storage of the maps)
 FLOORS = dict(theta=0.01, eps=0.5, w0w1=0.05)
+TIE_TOL = 0.01                 # expected near-hit within this of the best counts as a tie -> most probable node
 
 
 def near_matrix(index):
@@ -42,8 +43,11 @@ def decide(p, index, A=None):
     pv = np.array([p.get(n, 0.0) for n in names])
     gain = A @ pv
     # ties in expected near-hit (e.g. all the mass on one node: its eps +-1 neighbours score the same) go to the most
-    # probable node itself, which also maximises the exact-hit rate
-    j = int(np.argmax(gain + 1e-9 * pv))
+    # probable node itself, which also maximises the exact-hit rate. "Tie" means within TIE_TOL: the stray mass of
+    # far candidates (~1e-4) otherwise moves the answer off a near-certain node to a neighbour (dev: exact 70/95/60 %
+    # -> 100/100/90 % per level with the same near-hit rate).
+    j_map = int(np.argmax(pv))
+    j = j_map if gain[j_map] >= gain.max() - TIE_TOL else int(np.argmax(gain))
     th = np.array([r["theta"] for r in index]); ep = np.array([r["eps"] for r in index])
     w = np.array([r["w0w1"] for r in index])
 

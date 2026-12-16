@@ -9,7 +9,7 @@ Per-map results (answer, misfit of every fitted cascade, fitted instrument param
 import argparse, csv, json, os, time
 from pathlib import Path
 from ..io import pseudo_ids, load_pseudo
-from .decide import validate_rows
+from .decide import validate_rows, decide, probabilities
 
 _H = None
 _OPTS = {}
@@ -25,7 +25,13 @@ def _init(opts):
 def _one(pid):
     cache = Path(_OPTS["cache"]) / f"{pid}.json"
     if cache.exists():
-        return json.loads(cache.read_text())
+        # the fits are cached; the decision is recomputed with the current calibration and decision rule
+        ans = json.loads(cache.read_text())
+        mis = ans["misfit"]
+        if _OPTS["edge_prior"]:
+            mis = {n: m + ans["edge_penalty"].get(n, 0.0) / ans["n_cols"] for n, m in mis.items()}
+        ans.update(decide(probabilities(mis, _H.cal["tau"]), _H.index, _H.A))
+        return ans
     pe = load_pseudo(pid, _OPTS["split"])
     ans = _H.predict(pe["current"], pe["gate"], pe["didv"])
     ans["id"] = pid; ans["level"] = pe["meta"].get("level")
@@ -74,8 +80,20 @@ def main(argv=None):
     ap.add_argument("--calibration", default="models/calibration.json")
     ap.add_argument("--edge_prior", action="store_true", help="use the gate-clipping artefact (ablation only)")
     ap.add_argument("--cache", default=None)
+    ap.add_argument("--shard", default=None, help="i/n: only every n-th map from the i-th (0-based), for CI matrices")
+    ap.add_argument("--require_cached", action="store_true",
+                    help="fail instead of fitting if a map has no cached fit (assembling sharded runs)")
     a = ap.parse_args(argv)
-    run(a.split, a.out, a.workers, a.k, a.cnn, a.calibration, a.edge_prior, a.cache)
+    ids = pseudo_ids(a.split)
+    if a.shard:
+        i, n = (int(x) for x in a.shard.split("/"))
+        ids = ids[i::n]
+    if a.require_cached:
+        cache = Path(a.cache or f".hunt_cache/{a.split}" + ("_edges" if a.edge_prior else ""))
+        missing = [i for i in ids if not (cache / f"{i}.json").exists()]
+        if missing:
+            raise SystemExit(f"{len(missing)} maps have no cached fit in {cache}: {missing[:10]}")
+    run(a.split, a.out, a.workers, a.k, a.cnn, a.calibration, a.edge_prior, a.cache, ids=ids)
 
 
 if __name__ == "__main__":

@@ -106,6 +106,159 @@ pseudo-experiments drawn the official way. We used it to test the whole pipeline
 ourselves (θ = 1.05°, ε = 5–8, w0/w1 = 0.8) where huggingface.co was unreachable. **Those numbers are not an
 estimate of the test score**: that needs the 86 official cascades (`bench.py` on the real data).
 
+## Results on the official data (16 December 2026)
+
+Run on the official Hugging Face dataset (86 IPT cascades, 60 dev maps, 240 test maps from the secret seed).
+
+| Check | Result |
+| --- | --- |
+| G0 on the official **test** split (240 maps) | roughness median 4.5e-3, max 3.0e-2; generator with `current_noise = 0`: 5.0e-3 / 2.5e-2; with 0.005 nA: 1.0e-1. Verdict: noise-free. Dev split: same verdict |
+| G1 on the official cascades (24 maps) | operator vs generator 3.4e-14; misfit at the true parameters 4.4e-15 |
+| Dev split (60 maps, answers known) | **near 1.00 / 1.00 / 0.95, overall 0.975** (baseline 0.833); exact 1.00 / 1.00 / 0.90. The true cascade has the lowest misfit on 59 of 60 maps (smallest margin to the next cascade ×3.1) |
+
+The one dev miss (pe_2730, hard, miscalibrated) was a failed optimisation, not a lack of identifiability: from the
+usual starts (tip gating γ_tip = 0) the true cascade stalled at 2.6e-2 per column and ranked 18th; from
+γ_tip = +1.2 meV/ν it reaches 6e-4, ten times better than the best wrong cascade (6.9e-3).
+
+Changes made after running on the official data:
+- **Speed (same results).** `objective.varpro` solves the normal equations with per-column Gram matrices
+  computed once (an error δ in the transmission changes the misfit only at O(δ²)); `render.Operator` crops the
+  broadened rows to the bias window ± 60 meV. One fit: ~200 s → ~13 s; G1 and the unit tests unchanged.
+- **Rescue** (`Hunter.rescue`, `fit.GAMMA_STARTS`): when no cascade fits below 1e-3 per column after widening to
+  all 86, the 24 best are refitted from γ_tip = ±1.2 starts, then the finer pass on the best two.
+- **Decision tie tolerance** (`decide.TIE_TOL = 0.01`): an expected near-hit within 0.01 of the best counts as a
+  tie and goes to the most probable node, as the code comment intended (a 1e-9 tolerance let stray mass of ~1e-4
+  move answers to a neighbour). Dev: same near-hit rate, exact 0.70 / 0.95 / 0.60 → 1.00 / 1.00 / 0.90.
+- **Calibration**: τ = 0.44, fitted on the dev fits (`models/calibration.json`); it barely matters because the
+  misfit gaps are large.
+- `predict` recomputes the decision from the cached misfits, so recalibrating does not refit.
+
+Cost on 14 workers (16-core machine): about 8–10 min per map per worker, 66 min for the 60 dev maps.
+
+## Running everything on GitHub Actions
+
+- `.github/workflows/ci.yml`: unit tests on every push and pull request (toy cascades, no dataset).
+- `.github/workflows/pipeline.yml` (Actions tab → *pipeline* → *Run workflow*): the whole run, end to end.
+  1. `prepare`: dataset download (cached by dataset revision), unit tests, gates G0 (test and dev, blocking) and G1.
+  2. `fit`: 15 parallel shards (dev 3, test 12; `predict --shard i/n`), ~1 h each on a 4-vCPU runner. Fits are
+     cached per map and saved even after a timeout, so re-running a failed shard resumes it; the cache key hashes
+     the fitting code only.
+  3. `task2`: τ calibrated on the dev fits (`hunt.calibrate`), dev score, `submissions/hunter_test.csv`;
+     `--require_cached` makes it fail if any map is missing instead of silently refitting.
+  4. `task3`: the four STM panels (Wong 2020 fig. 1c low/high res, Oh 2021 fig. 1c/1d; dI/dV, |ν| ≤ 3.9,
+     86 cascades each) and the IPT vs QMC bias (`hunt.task3 features`, `hunt.task3 blind`).
+  5. `report`: `results/REPORT.md` (`hunt.report`) in the run summary and the `results` artifact; with
+     *commit_results* checked, the submission, calibration and report are committed back.
+- `scripts/run_all.sh` runs the same sequence on one machine.
+
+## Task 3 engine changes for real data
+
+- Only the flat-band columns are fitted (|ν| ≤ 3.9 under the authors' calibration; `--nu_window`) and, for dI/dV,
+  |V| ≤ 60 mV (`--emax`). Beyond |ν| = 4 the remote bands are the brightest features of the maps; kept, they
+  dragged the gate map and the broadening (Wong 2020 fig. 1c: χ²/dof 3640 → 1070, prior penalty 451 → 21).
+- Wider bounds than for the pseudo-experiments (`explore.LO_R/HI_R`): σ_E up to 20 meV, σ_ν up to 0.3,
+  dE0 ±10 meV, γ_tip ±8 meV/ν, transmission background. Otherwise the unmodelled broadening went into the measured
+  temperature and lock-in amplitude.
+- Starts from tip gating ±1.2 meV/ν as in task 2, and the fits over the 86 cascades run in parallel (`--workers`).
+- IPT vs QMC (`hunt.task3 features`): the total width of the pinned windows over ν ∈ [0, 4) is 2.60 for the QMC
+  reference (cascade_plot_2: THF, no strain, 11.6 K, the IPT grid's model and temperature) and at most 2.15 over
+  the 86 IPT nodes (1.65–1.80 at θ ≈ 1.05°, w0/w1 = 0.8, ε = 6). IPT narrows the windows by about 30 %, and the
+  width grows with ε, so an IPT fit of a QMC-like sample is pushed to large ε: read a large fitted ε as biased
+  upward. The QMC run's (θ, ε, w0/w1) are not stated in its README; we assume the THF set of Rai, Crippa et al.
+- The theory μ(ν) stored with the IPT grid (~200 meV over ν = 0–3.5 at ε = 6) includes the uniform Hartree term
+  and is not comparable as is with the measured μ(ν) (~20 meV); only the jumps at integer fillings would be.
+
+## The IPT twin of the QMC reference (tbg-ipt)
+
+tbg-ipt's default parameters are the THF set of arXiv:2509.18256 (θ = 1.05°, w0/w1 = 0.8, ξ = 10 nm, ε = 6). With
+Lorenzo Crippa's mean field (`IPT_TERMS=lmf`) and T = 11.6 K this is the model, point and temperature of the QMC
+reference `cascade_plot_2`, so an IPT cascade there differs from the QMC only by the impurity solver
+(`scripts/run_twin.sh`; 40 of 41 fillings converged, ν = 4.0 did not and is dropped).
+
+| cascade | pinned width per [k, k+1), k = 0..3 | total | resets |
+| --- | --- | --- | --- |
+| QMC (CT-HYB) | 0.70, 0.75, 0.70, 0.45 | **2.60** | 1.23, 2.27, 3.38 |
+| IPT twin, same point | 0.40, 0.35, 0.40, 0.40 | **1.55** | 0.28, 1.33, 2.08 (+2.42, 2.83), 3.42 |
+| IPT grid θ = 1.04, ε = 6 | 0.40, 0.35, 0.40, 0.50 | 1.65 | as the twin |
+| IPT grid θ = 1.06, ε = 6 | 0.40, 0.50, 0.40, 0.50 | 1.80 | as the twin, + 1.98 |
+
+(Ridge of the total A smeared by 2 meV, pinned = within 4 meV of E_F, reset = ridge jump > 8 meV; `task3 compare`.)
+
+- At identical parameters IPT narrows the pinned windows by about 40 % (1.55 against 2.60): the solver bias,
+  measured without any assumption on the QMC run's parameters.
+- The twin sits between the grid nodes θ = 1.04 and 1.06 at ε = 6: our tbg-ipt run reproduces the official grid.
+- The resets are not uniformly earlier: in [2, 3) much earlier and split (2.08 against 2.27), in [1, 2) slightly
+  later (1.33 against 1.23).
+- No IPT node reaches the QMC width (at most 2.15, growing with ε), so an IPT fit of a QMC-like real sample is
+  pushed to large ε: a large fitted ε is biased upward.
+
+## Task 1 and 3 on the real maps: signatures, the dip at E_F, particle-hole asymmetry (16 December 2026)
+
+### Robust signatures (`hunt/signatures.py`, `task3 signatures`)
+
+The ridge criterion (column maximum within 4 meV of E_F) finds no pinned window on Wong 2020: the real peaks are
+broad, shifted by tip gating, and the remote bands win the maximum. Three observables replace it, applied by the
+same code to data, theory (QMC, tbg-ipt runs, grid nodes) and fits (theory through the fitted instrument):
+weight within 4 meV of E_F over the window mean W(nu) (pinned = W at least half its maximum), the centroid E_c(nu)
+(resets = its jumps, branch energies = E_c either side), and dip(nu) = 1 - D(E_F) / min(highest peak left and right
+within 15 meV) (> 0 a dip at E_F, < 0 a peak at E_F).
+
+| map | pinned fraction / median dip per interval (|E| <= 40 meV) | E_F-weight minima |
+|---|---|---|
+| Wong 2020 low res, 6 K | [-3,-2) 0.38/-0.03, [-2,-1) 0.90/-0.04, [-1,0) 0.58/-0.11, nu > 0: 0.00/+0.75..+0.99 | -2.10, -1.10 |
+| Oh 2021 Device B (= Wong's device), 0.2 K | [-4,-3) 0.38/-0.06, [-3,-2) 0.64/+0.20, [-2,-1) 1.00/-0.31 | -2.60 |
+| Oh 2021 Device A (1.13 deg, 0.4 %), 0.25 K | pinned on both sides except [-1,0) 0.00/+0.76 and [2,3) 0.42/+0.55 | -2.50, 0.00, 2.16, 3.04 |
+| QMC, THF, 11.6 K | 0.44-0.58 per interval, dip within +-0.03 | -3.12 ... 3.12 (every integer) |
+
+The minima of dI/dV(E_F, nu) at integers that Wong 2020 reports (found here at -1.03, -2.09) are reproduced by every
+theory (QMC prominences 4-10): they are the resets, not missing physics. What the symmetric-phase theory cannot give
+is a dip *in energy* at a non-integer filling.
+
+### The dip at E_F
+
+* One dip at every nu (A -> A [1 - d exp(-E^2/2w^2)], before the broadening) is rejected by the fit (d -> 0): the hole
+  side of Wong has a peak at E_F. Per band of nu (instrument of the best fit fixed) the dip is strong in
+  nu in [-2, 2) and absent for |nu| >= 2 (`explore --gap_top`, `analysis.json`).
+* Wong's electron side carries no weight at E_F at any nu > 0 (W ~ 0.1, dip ~ +0.95); near the CNP (|nu| <~ 1) the
+  peak sits 5-15 meV from E_F on both sides of both datasets, where every theory pins it.
+
+### Hypotheses tested for the particle-hole asymmetry and the CNP region
+
+| hypothesis | test | verdict |
+|---|---|---|
+| constant-current feedback (Wong 2020 ED Fig. 1) | changes the dI/dV *magnitude*; our observables are per-column normalised | does not explain the line shape |
+| tip-induced band bending (Xie et al., Nature 572, 101 (2019)) | shifts the gate response of one flat band; "negligible influence on the line shape" (their simulation) | gate map yes, dip no |
+| particle-hole breaking terms of the THF model | tbg-ipt at nu = +-0.5..2.5, 6 K: v*'' <= 0.3 meV (tbg-ipt README); f-f hopping t0 = 2 meV: mu(+nu) = -mu(-nu), n_f(+nu) = 1 - n_f(-nu) exactly | the model stays symmetric |
+| finite f-f hopping de-pins (Wong 2020 Methods) | t0 = 2 meV: peak within 1.5 meV of E_F, W 5.75 vs 6.03 at nu = 0.5 | does not reach 5-15 meV |
+| temperature (6 K vs grid 11.6 K) | tbg-ipt at 6 K | pinning is stronger (W 6.0 vs 3.9) |
+| heterostrain (QMC cascade_plot_3, 0.15 %) | same extractor | no dip (<= 0.07), no asymmetry |
+| ordered K-IVC phase (QMC cascade_plot_5, 5.8 K) | same extractor | gap on nu in [-2.55, -2) (+0.69) like Oh at 0.2 K (+0.47 Device A, +0.20 Device B), absent in Wong at 6 K; inside the windows inconclusive (omega step 3.4 meV) |
+| tip state / local AA-site asymmetry | Wong 2020 reports a tip crash that made "the valence flat band appear to cross E_F without pinning"; Oh's Device A electron side is pinned | most compatible; not testable without another electron-side map of the Wong device |
+
+The fits of the hole side and of the electron side of Wong 2020 alone (`explore --nu_range`, in `run_task3.sh`) say
+whether the hole side, which the theory describes, points to the same node as the whole map.
+
+### Wong vs Oh: what the consistency test can and cannot be
+
+Oh 2021, Methods: "As Device B is Device A from Ref. 20" (Ref. 20 = Wong 2020). The Oh panels of the hackathon
+dataset (Fig. 1c,d) come from Oh's *Device A* (1.13 deg, 0.4 % heterostrain): a different sample. The Device B map
+(Fig. 1f, nu ~ -3.9..-1.1, 0.2 K) is fetched from the authors' Zenodo record by `scripts/fetch_oh_deviceB.py` and
+fitted like the others: it is the same-device test.
+
+### Chemical potential (Zhang 2026, `task3 mu`)
+
+Zhang's mu(nu) at 11.46 K resets at the integers (0.96, 2.02, 3.03); the IPT grid resets early (0.8, 1.8, 2.8), the
+known IPT bias. The sawtooth amplitude of every grid node is 3.4-9x the measured one (closest at eps = 10): the
+amplitude does not measure eps inside the grid. Planar tunnelling averages over the sample, which also lowers it.
+
+### Proposed conclusion
+
+> The grid pins where the data pin: on the hole side, confirmed on the same device at 6 K (Wong 2020) and at 0.2 K
+> (Oh 2021, Device B). It fails near charge neutrality and on Wong's electron side. For these two gaps we have
+> excluded the constant-current feedback, the tip band bending, heterostrain up to 0.15 %, the temperature, the f-f
+> hopping and the particle-hole breaking terms of the THF model: the missing physics there is either local (tip,
+> AA site) or ordered. Oh's low-temperature gap near nu = -2.5 is compatible with the ordered QMC (K-IVC).
+
 ## Project deliverables
 
 - [Project write-up (DOCX, importable into Google Docs)](docs/Cascade_Hunter_Project_Write-Up.docx)
