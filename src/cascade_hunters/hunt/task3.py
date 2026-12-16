@@ -97,24 +97,34 @@ def _init():
     _H = Hunter(calibration="models/calibration.json")
 
 
+def load_source(src):
+    """'qmc' (the CT-QMC reference) or a tbg-ipt sweep folder of nu_*.npz files (mirrored to nu < 0)."""
+    if src == "qmc":
+        return load_qmc()
+    from .._pseudo_set import mirrored
+    c = TheoryCascade.load(src)
+    return mirrored(c) if c.nu.min() >= 0 else c
+
+
 def _blind_one(job):
-    seed, prof, level = job
+    seed, prof, level, src = job
     from ..forward import params_for, PROFILES, LEVELS
-    c = load_qmc()
+    c = load_source(src)
     r = np.random.default_rng(seed)
     p = params_for(PROFILES[prof], LEVELS[level], r, jitter=(0.7, 1.3))
-    p["r_cf"] = 0.0                                   # QMC gives the total A only
+    if src == "qmc":
+        p["r_cf"] = 0.0                               # QMC gives the total A only
     pe = make_pseudo(c, p, Grid.like("wong2020-low"), r, max_nu_gap=0.151)
     a = _H.predict(pe["current"].astype(np.float32).astype(float), pe["gate"])
     mis = a["misfit"]
     top = sorted(mis, key=mis.get)[:5]
-    return dict(seed=seed, profile=prof, level=level, answer=dict(theta=a["theta"], eps=a["eps"], w0w1=a["w0w1"]),
+    return dict(source=src, seed=seed, profile=prof, level=level, answer=dict(theta=a["theta"], eps=a["eps"], w0w1=a["w0w1"]),
                 best_misfit=mis[top[0]], top5=[(n, mis[n]) for n in top], fitted_params=a["fitted_params"])
 
 
-def blind(n=8, workers=1, seed=7, out=None):
+def blind(n=8, workers=1, seed=7, out=None, source="qmc"):
     profs = ["noisy-tip", "warm-broad", "miscalibrated", "mixed"]
-    jobs = [(seed + k, profs[k % 4], "easy" if k < n // 2 else "medium") for k in range(n)]
+    jobs = [(seed + k, profs[k % 4], "easy" if k < n // 2 else "medium", source) for k in range(n)]
     if workers > 1:
         from multiprocessing import Pool
         with Pool(workers, initializer=_init) as pool:
@@ -130,9 +140,31 @@ def blind(n=8, workers=1, seed=7, out=None):
     return res
 
 
+def compare(sources, smear=2.0, nodes=("th1.04_xi10_eps6", "th1.06_xi10_eps6"), out=None):
+    """Pinned windows and resets of the QMC reference, of tbg-ipt runs (e.g. the IPT twin of the QMC point) and of
+    grid nodes, on the same grids and broadening."""
+    nu = np.round(np.arange(0.0, 3.95, 0.05), 3)
+    E = np.arange(-60.0, 60.0001, 0.5)
+    cs = {"qmc": load_qmc()}
+    cs.update({s: load_source(s) for s in sources})
+    cs.update({n: load_theory(n) for n in nodes})
+    res = {k: describe(_on_grid(c, nu, E, smear), E, nu) for k, c in cs.items()}
+    for k, d in res.items():
+        tot = sum(v["pinned_width"] for v in d.values())
+        print(f"{k:28s} total pinned {tot:.2f} | " + " | ".join(
+            f"[{i},{i + 1}) pin {v['pinned_width']:.2f} resets {','.join(f'{r:.2f}' for r in v['resets']) or '-'}"
+            for i, v in d.items()))
+    if out:
+        Path(out).parent.mkdir(parents=True, exist_ok=True)
+        Path(out).write_text(json.dumps(dict(smear_meV=smear, cascades=res), indent=1))
+    return res
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["features", "blind"])
+    ap.add_argument("what", choices=["features", "blind", "compare"])
+    ap.add_argument("--source", nargs="*", default=None,
+                    help="blind: 'qmc' or a tbg-ipt sweep folder; compare: tbg-ipt sweep folders to add")
     ap.add_argument("--n", type=int, default=8)
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--smear", type=float, default=2.0)
@@ -143,8 +175,10 @@ def main(argv=None):
         print("QMC:", json.dumps(r["qmc"]))
         for x in r["closest_ipt"]:
             print(f"{x['cascade']:24s} pinned distance {x['pinned_distance']:.2f}  " + json.dumps(x["features"]))
+    elif a.what == "compare":
+        compare(a.source or [], a.smear, out=a.out)
     else:
-        blind(a.n, a.workers, out=a.out)
+        blind(a.n, a.workers, out=a.out, source=(a.source or ["qmc"])[0])
 
 
 if __name__ == "__main__":

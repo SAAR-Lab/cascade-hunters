@@ -167,3 +167,27 @@ Cost on 14 workers (16-core machine): about 8–10 min per map per worker, 66 mi
   upward. The QMC run's (θ, ε, w0/w1) are not stated in its README; we assume the THF set of Rai, Crippa et al.
 - The theory μ(ν) stored with the IPT grid (~200 meV over ν = 0–3.5 at ε = 6) includes the uniform Hartree term
   and is not comparable as is with the measured μ(ν) (~20 meV); only the jumps at integer fillings would be.
+
+## The IPT twin of the QMC reference (tbg-ipt)
+
+tbg-ipt's default parameters are the THF set of arXiv:2509.18256 (θ = 1.05°, w0/w1 = 0.8, ξ = 10 nm, ε = 6). With
+Lorenzo Crippa's mean field (`IPT_TERMS=lmf`) and T = 11.6 K this is the model, point and temperature of the QMC
+reference `cascade_plot_2`, so an IPT cascade there differs from the QMC only by the impurity solver
+(`scripts/run_twin.sh`; 40 of 41 fillings converged, ν = 4.0 did not and is dropped).
+
+| cascade | pinned width per [k, k+1), k = 0..3 | total | resets |
+| --- | --- | --- | --- |
+| QMC (CT-HYB) | 0.70, 0.75, 0.70, 0.45 | **2.60** | 1.23, 2.27, 3.38 |
+| IPT twin, same point | 0.40, 0.35, 0.40, 0.40 | **1.55** | 0.28, 1.33, 2.08 (+2.42, 2.83), 3.42 |
+| IPT grid θ = 1.04, ε = 6 | 0.40, 0.35, 0.40, 0.50 | 1.65 | as the twin |
+| IPT grid θ = 1.06, ε = 6 | 0.40, 0.50, 0.40, 0.50 | 1.80 | as the twin, + 1.98 |
+
+(Ridge of the total A smeared by 2 meV, pinned = within 4 meV of E_F, reset = ridge jump > 8 meV; `task3 compare`.)
+
+- At identical parameters IPT narrows the pinned windows by about 40 % (1.55 against 2.60): the solver bias,
+  measured without any assumption on the QMC run's parameters.
+- The twin sits between the grid nodes θ = 1.04 and 1.06 at ε = 6: our tbg-ipt run reproduces the official grid.
+- The resets are not uniformly earlier: in [2, 3) much earlier and split (2.08 against 2.27), in [1, 2) slightly
+  later (1.33 against 1.23).
+- No IPT node reaches the QMC width (at most 2.15, growing with ε), so an IPT fit of a QMC-like real sample is
+  pushed to large ε: a large fitted ε is biased upward.
