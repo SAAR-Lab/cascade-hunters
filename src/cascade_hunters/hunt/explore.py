@@ -175,8 +175,9 @@ def load_panel(dataset, panel):
     return load_experiment(dataset, panel)
 
 
-def inputs(dataset, panel, channel=None, nu_window=3.9, emax=None):
-    """The data as fitted: (bias, gate, y, channel, sigma, priors, panel meta)."""
+def inputs(dataset, panel, channel=None, nu_window=3.9, emax=None, nu_range=None):
+    """The data as fitted: (bias, gate, y, channel, sigma, priors, panel meta). nu_range (lo, hi): keep only the
+    columns with nominal nu in [lo, hi] (hole side and electron side fitted separately)."""
     ex = load_panel(dataset, panel)
     pm = ex["panel_meta"]
     bias, gate = np.asarray(ex["bias"], float), np.asarray(ex["gate"], float)
@@ -185,7 +186,10 @@ def inputs(dataset, panel, channel=None, nu_window=3.9, emax=None):
     if y.shape != (len(bias), len(gate)):
         raise ValueError(f"{dataset}/{panel}: {channel} has shape {y.shape}, expected (n_bias, n_gate)")
     if nu_window is not None and (pm.get("gate_to_filling") or {}):
-        keep = np.abs(nominal_nu(gate, pm)) <= nu_window
+        nn = nominal_nu(gate, pm)
+        keep = np.abs(nn) <= nu_window
+        if nu_range is not None:
+            keep &= (nn >= nu_range[0]) & (nn <= nu_range[1])
         gate, y = gate[keep], y[:, keep]
     if emax is not None:
         rows = np.abs(bias) <= emax
@@ -194,13 +198,13 @@ def inputs(dataset, panel, channel=None, nu_window=3.9, emax=None):
 
 
 def run(dataset, panel, channel=None, out=None, names=None, workers=1, nu_window=3.9, emax=None, extra=(),
-        gap_top=0):
+        gap_top=0, nu_range=None):
     """nu_window: keep only the gate columns with |nu| <= nu_window under the panel's nominal calibration. The
     theory covers the flat bands (|nu| <= 4) only; beyond, the remote bands are the brightest features of the maps
     and, kept, they drag the gate map and the broadening (Wong 2020 fig. 1c spans nu = -5.4..5.2).
     emax: keep only |bias| <= emax mV (None: all). extra: candidates beyond the IPT grid ('qmc', tbg-ipt run
     folders), fitted the same way and listed with theta = eps = w0w1 = None. gap_top: then run `analyse`."""
-    bias, gate, y, channel, sigma, pr, pm = inputs(dataset, panel, channel, nu_window, emax)
+    bias, gate, y, channel, sigma, pr, pm = inputs(dataset, panel, channel, nu_window, emax, nu_range)
     idx = [r for r in theory_index() if names is None or r["name"] in names]
     idx += [dict(name=str(e), theta=None, eps=None, w0w1=None) for e in extra]
     jobs = [(r["name"], bias, y, gate, channel, sigma, pr) for r in idx]
@@ -243,7 +247,7 @@ def run(dataset, panel, channel=None, out=None, names=None, workers=1, nu_window
                             residual=y - a * mm, misfit_per_column=misfit_columns(y, mm))
         (o / "summary.json").write_text(json.dumps(res, indent=1, default=float))
         (o / "fits.json").write_text(json.dumps(dict(dataset=dataset, panel=panel, channel=channel, nu_window=nu_window,
-                                                     emax=emax, dof=dof, fits=saved), indent=0))
+                                                     emax=emax, nu_range=nu_range, dof=dof, fits=saved), indent=0))
         _plot(o / "best_fit.png", bias, m["nu"], y, a * mm, name, channel)
         if gap_top:
             res["analysis"] = analyse(o, gap_top=gap_top, workers=workers)
@@ -295,7 +299,7 @@ def analyse(o, gap_top=10, top=5, workers=1, d_grid=np.round(np.arange(0.0, 0.95
     o = Path(o)
     fj = json.loads((o / "fits.json").read_text())
     bias, gate, y, channel, sigma, pr, pm = inputs(fj["dataset"], fj["panel"], fj["channel"], fj["nu_window"],
-                                                   fj["emax"])
+                                                   fj["emax"], fj.get("nu_range"))
     fits = fj["fits"]
     grid = sorted((n for n in fits if fits[n]["theta"] is not None),
                   key=lambda n: fits[n]["chi2"] + fits[n]["prior_penalty"])
@@ -412,6 +416,7 @@ def main(argv=None):
     ap.add_argument("--gap_top", type=int, default=0, help="then refit the N best cascades with a dip at E_F")
     ap.add_argument("--analyse_only", action="store_true", help="only the analysis of a finished run (--out)")
     ap.add_argument("--names", nargs="*", default=None, help="restrict the grid (tests)")
+    ap.add_argument("--nu_range", nargs=2, type=float, default=None, help="fit only nominal nu in [lo, hi]")
     a = ap.parse_args(argv)
     out = a.out or f"explore/{Path(a.dataset).name}_{a.panel}"
     if a.analyse_only:
@@ -419,7 +424,7 @@ def main(argv=None):
         print(json.dumps({k: v for k, v in res.get("gap", {}).items() if k != "rows"}, indent=1, default=float))
         return
     res = run(a.dataset, a.panel, a.channel, out, names=a.names, workers=a.workers, nu_window=a.nu_window,
-              emax=a.emax, extra=a.extra, gap_top=a.gap_top)
+              emax=a.emax, extra=a.extra, gap_top=a.gap_top, nu_range=a.nu_range)
     print(json.dumps(dict(best=res["best"], measured_twist_deg=res["measured_twist_deg"]), indent=1, default=float))
 
 

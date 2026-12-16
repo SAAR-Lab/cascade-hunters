@@ -191,3 +191,70 @@ reference `cascade_plot_2`, so an IPT cascade there differs from the QMC only by
   later (1.33 against 1.23).
 - No IPT node reaches the QMC width (at most 2.15, growing with ε), so an IPT fit of a QMC-like real sample is
   pushed to large ε: a large fitted ε is biased upward.
+
+## Task 1 and 3 on the real maps: signatures, the dip at E_F, particle-hole asymmetry (16 December 2026)
+
+### Robust signatures (`hunt/signatures.py`, `task3 signatures`)
+
+The ridge criterion (column maximum within 4 meV of E_F) finds no pinned window on Wong 2020: the real peaks are
+broad, shifted by tip gating, and the remote bands win the maximum. Three observables replace it, applied by the
+same code to data, theory (QMC, tbg-ipt runs, grid nodes) and fits (theory through the fitted instrument):
+weight within 4 meV of E_F over the window mean W(nu) (pinned = W at least half its maximum), the centroid E_c(nu)
+(resets = its jumps, branch energies = E_c either side), and dip(nu) = 1 - D(E_F) / min(highest peak left and right
+within 15 meV) (> 0 a dip at E_F, < 0 a peak at E_F).
+
+| map | pinned fraction / median dip per interval (|E| <= 40 meV) | E_F-weight minima |
+|---|---|---|
+| Wong 2020 low res, 6 K | [-3,-2) 0.38/-0.03, [-2,-1) 0.90/-0.04, [-1,0) 0.58/-0.11, nu > 0: 0.00/+0.75..+0.99 | -2.10, -1.10 |
+| Oh 2021 Device B (= Wong's device), 0.2 K | [-4,-3) 0.38/-0.06, [-3,-2) 0.64/+0.20, [-2,-1) 1.00/-0.31 | -2.60 |
+| Oh 2021 Device A (1.13 deg, 0.4 %), 0.25 K | pinned on both sides except [-1,0) 0.00/+0.76 and [2,3) 0.42/+0.55 | -2.50, 0.00, 2.16, 3.04 |
+| QMC, THF, 11.6 K | 0.44-0.58 per interval, dip within +-0.03 | -3.12 ... 3.12 (every integer) |
+
+The minima of dI/dV(E_F, nu) at integers that Wong 2020 reports (found here at -1.03, -2.09) are reproduced by every
+theory (QMC prominences 4-10): they are the resets, not missing physics. What the symmetric-phase theory cannot give
+is a dip *in energy* at a non-integer filling.
+
+### The dip at E_F
+
+* One dip at every nu (A -> A [1 - d exp(-E^2/2w^2)], before the broadening) is rejected by the fit (d -> 0): the hole
+  side of Wong has a peak at E_F. Per band of nu (instrument of the best fit fixed) the dip is strong in
+  nu in [-2, 2) and absent for |nu| >= 2 (`explore --gap_top`, `analysis.json`).
+* Wong's electron side carries no weight at E_F at any nu > 0 (W ~ 0.1, dip ~ +0.95); near the CNP (|nu| <~ 1) the
+  peak sits 5-15 meV from E_F on both sides of both datasets, where every theory pins it.
+
+### Hypotheses tested for the particle-hole asymmetry and the CNP region
+
+| hypothesis | test | verdict |
+|---|---|---|
+| constant-current feedback (Wong 2020 ED Fig. 1) | changes the dI/dV *magnitude*; our observables are per-column normalised | does not explain the line shape |
+| tip-induced band bending (Xie et al., Nature 572, 101 (2019)) | shifts the gate response of one flat band; "negligible influence on the line shape" (their simulation) | gate map yes, dip no |
+| particle-hole breaking terms of the THF model | tbg-ipt at nu = +-0.5..2.5, 6 K: v*'' <= 0.3 meV (tbg-ipt README); f-f hopping t0 = 2 meV: mu(+nu) = -mu(-nu), n_f(+nu) = 1 - n_f(-nu) exactly | the model stays symmetric |
+| finite f-f hopping de-pins (Wong 2020 Methods) | t0 = 2 meV: peak within 1.5 meV of E_F, W 5.75 vs 6.03 at nu = 0.5 | does not reach 5-15 meV |
+| temperature (6 K vs grid 11.6 K) | tbg-ipt at 6 K | pinning is stronger (W 6.0 vs 3.9) |
+| heterostrain (QMC cascade_plot_3, 0.15 %) | same extractor | no dip (<= 0.07), no asymmetry |
+| ordered K-IVC phase (QMC cascade_plot_5, 5.8 K) | same extractor | gap on nu in [-2.55, -2) (+0.69) like Oh at 0.2 K (+0.47 Device A, +0.20 Device B), absent in Wong at 6 K; inside the windows inconclusive (omega step 3.4 meV) |
+| tip state / local AA-site asymmetry | Wong 2020 reports a tip crash that made "the valence flat band appear to cross E_F without pinning"; Oh's Device A electron side is pinned | most compatible; not testable without another electron-side map of the Wong device |
+
+The fits of the hole side and of the electron side of Wong 2020 alone (`explore --nu_range`, in `run_task3.sh`) say
+whether the hole side, which the theory describes, points to the same node as the whole map.
+
+### Wong vs Oh: what the consistency test can and cannot be
+
+Oh 2021, Methods: "As Device B is Device A from Ref. 20" (Ref. 20 = Wong 2020). The Oh panels of the hackathon
+dataset (Fig. 1c,d) come from Oh's *Device A* (1.13 deg, 0.4 % heterostrain): a different sample. The Device B map
+(Fig. 1f, nu ~ -3.9..-1.1, 0.2 K) is fetched from the authors' Zenodo record by `scripts/fetch_oh_deviceB.py` and
+fitted like the others: it is the same-device test.
+
+### Chemical potential (Zhang 2026, `task3 mu`)
+
+Zhang's mu(nu) at 11.46 K resets at the integers (0.96, 2.02, 3.03); the IPT grid resets early (0.8, 1.8, 2.8), the
+known IPT bias. The sawtooth amplitude of every grid node is 3.4-9x the measured one (closest at eps = 10): the
+amplitude does not measure eps inside the grid. Planar tunnelling averages over the sample, which also lowers it.
+
+### Proposed conclusion
+
+> The grid pins where the data pin: on the hole side, confirmed on the same device at 6 K (Wong 2020) and at 0.2 K
+> (Oh 2021, Device B). It fails near charge neutrality and on Wong's electron side. For these two gaps we have
+> excluded the constant-current feedback, the tip band bending, heterostrain up to 0.15 %, the temperature, the f-f
+> hopping and the particle-hole breaking terms of the THF model: the missing physics there is either local (tip,
+> AA site) or ordered. Oh's low-temperature gap near nu = -2.5 is compatible with the ordered QMC (K-IVC).

@@ -20,3 +20,6 @@ python -m cascade_hunters.hunt.explore oh2021 fig1d $X --out explore/oh2021_fig1
 python -m cascade_hunters.hunt.task3 signatures --source $( [ -d ../tbg-ipt/runs/qmc_twin ] && echo ../tbg-ipt/runs/qmc_twin ) --out explore/signatures.json
 python -m cascade_hunters.hunt.task3 mu --out explore/zhang_mu.json
 python -m cascade_hunters.hunt.task3 blind --n 8 --workers "$WORKERS" --out explore/qmc_blind.json
+# Particle-hole test: hole side and electron side of Wong 2020 fitted separately (do they point to the same node?)
+python -m cascade_hunters.hunt.explore wong2020 fig1c_low_res --emax 55 --nu_range -3.9 -0.1 $X --out explore/wong2020_fig1c_low_res_holes
+python -m cascade_hunters.hunt.explore wong2020 fig1c_low_res --emax 55 --nu_range 0.1 3.9 $X --out explore/wong2020_fig1c_low_res_electrons
