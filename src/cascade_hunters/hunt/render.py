@@ -40,14 +40,21 @@ class Operator:
         self._cache = {}
 
     #  spectra
-    def _lb(self, T_exp, V_mod, sigma_E, r_cf):
-        """Broadened f + r_cf c for every theory filling, (n_nu, n_w); cached."""
-        key = (round(T_exp, 12), round(V_mod, 12), round(sigma_E, 12), round(r_cf, 12))
+    def _lb(self, T_exp, V_mod, sigma_E, r_cf, gap_d=0.0, gap_w=3.0):
+        """Broadened f + r_cf c for every theory filling, (n_nu, n_w); cached.
+
+        gap_d, gap_w: optional phenomenological dip at E_F, A(w) -> A(w) [1 - d exp(-w^2 / 2 gap_w^2)], applied before
+        the broadening (real data only, task 3: the symmetric-phase IPT and QMC cascades cannot open a gap at E_F;
+        the generator of the pseudo-experiments has none, so task 2 always uses d = 0)."""
+        key = (round(T_exp, 12), round(V_mod, 12), round(sigma_E, 12), round(r_cf, 12), round(gap_d, 12),
+               round(gap_w, 12))
         lb = self._cache.get(key)
         if lb is None:
             if len(self._cache) >= self.cache_size:
                 self._cache.pop(next(iter(self._cache)))
             L = self.c.Af + r_cf * self.c.Ac
+            if gap_d > 0:
+                L = L * (1.0 - gap_d * np.exp(-0.5 * (self.w / gap_w) ** 2))[None, :]
             with np.errstate(over="ignore"):
                 lb = np.ascontiguousarray(broaden(L, self.w, T_exp, V_mod, sigma_E)[:, self._crop])
             self._cache[key] = lb
@@ -109,7 +116,7 @@ class Operator:
         is that Legendre series instead of the generator's exp(kappa V/100)(1 + c1 V + c2 V^2)."""
         gate = np.asarray(gate, float)
         nu = gate_to_nu(gate, p["V_cnp"], p["dV_per_nu"], p["c_nl"])
-        lb = self._lb(p["T_exp"], p["V_mod"], p["sigma_E"], p["r_cf"])
+        lb = self._lb(p["T_exp"], p["V_mod"], p["sigma_E"], p["r_cf"], p.get("gap_d", 0.0), p.get("gap_w", 3.0))
         idx, wts = self._weights(nu, p["sigma_nu"])
         rows = np.einsum("jk,jkw->jw", wts, lb[idx]) if idx.shape[1] > 1 else lb[idx[:, 0]]
         cur, didv = self._measure(rows, nu, p, tau_coef)
@@ -122,7 +129,7 @@ class Operator:
         and the coefficients b enter linearly, so they are profiled (objective.varpro) instead of searched."""
         gate = np.asarray(gate, float)
         nu = gate_to_nu(gate, p["V_cnp"], p["dV_per_nu"], p["c_nl"])
-        lb = self._lb(p["T_exp"], p["V_mod"], p["sigma_E"], p["r_cf"])
+        lb = self._lb(p["T_exp"], p["V_mod"], p["sigma_E"], p["r_cf"], p.get("gap_d", 0.0), p.get("gap_w", 3.0))
         idx, wts = self._weights(nu, p["sigma_nu"])
         rows = np.einsum("jk,jkw->jw", wts, lb[idx]) if idx.shape[1] > 1 else lb[idx[:, 0]]
         V = self.bias
@@ -135,7 +142,7 @@ class Operator:
 
     def bank(self, p, tau_coef=None):
         """Model column at every theory filling (gate map ignored, sigma_nu ignored): current (n_bias, n_nu)."""
-        lb = self._lb(p["T_exp"], p["V_mod"], p["sigma_E"], p["r_cf"])
+        lb = self._lb(p["T_exp"], p["V_mod"], p["sigma_E"], p["r_cf"], p.get("gap_d", 0.0), p.get("gap_w", 3.0))
         cur, didv = self._measure(lb, self.tnu, p, tau_coef)
         return cur, didv
 

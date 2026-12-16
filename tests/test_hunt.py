@@ -126,3 +126,37 @@ def test_cnn_features_shape(toy):
     x = featurise(pe["current"], pe["didv"], pe["gate"])
     assert x.shape == (3, 94, 101) and np.isfinite(x).all()
     assert x[2].sum() > 0 and x[2].max() == 1
+
+
+def test_gap_off_is_identity_and_gap_on_lowers_E_F(toy):
+    """The task-3 dip at E_F (render.Operator._lb) is off by default: task 2 renders are unchanged."""
+    g = Grid.like("wong2020-low")
+    op = Operator(toy, bias=g.bias)
+    p = to_params(to_vector(params_for(PROFILES["noisy-tip"], LEVELS["easy"], np.random.default_rng(1))))
+    a = op.render(p, g.gate)["didv"]
+    b = op.render(dict(p, gap_d=0.0, gap_w=3.0), g.gate)["didv"]
+    assert np.array_equal(a, b)
+    c = op.render(dict(p, gap_d=0.9, gap_w=3.0), g.gate)["didv"]
+    e0 = np.argmin(np.abs(g.bias - p["dE0"]))
+    assert np.all(c[e0] <= a[e0] * (1 + 1e-9))
+
+
+def test_signatures_read_pinning_dip_and_resets():
+    """Synthetic map: a peak pinned at E_F inside [k, k+0.5), then moving away, reset at every integer; one half
+    with a dip at E_F. The extractor must find the windows, the resets and the dip."""
+    from cascade_hunters.hunt.signatures import extract
+    E = np.arange(-40, 40.001, 0.25)
+    nu = np.arange(0.0, 3.0, 0.02)
+    D = np.empty((len(E), len(nu)))
+    for j, n in enumerate(nu):
+        f = n - np.floor(n)
+        e0 = 0.0 if f < 0.5 else 30 * (f - 0.5)            # pinned, then rising; back to E_F at the integer
+        D[:, j] = 1 / (1 + ((E - e0) / 2.0) ** 2) + 0.02
+        if n >= 2:                                          # interval [2, 3): split peak around E_F (dip)
+            D[:, j] = 0.5 / (1 + ((E - e0 - 4) / 2.0) ** 2) + 0.5 / (1 + ((E - e0 + 4) / 2.0) ** 2) + 0.02
+    s = extract(E, nu, D)
+    iv = {i["interval"][0]: i for i in s["intervals"]}
+    # the peak stays within DELTA = 4 meV of E_F up to f = 0.5 + 4/30: pinned fraction ~0.63
+    assert 0.55 < iv[0]["pinned_frac"] < 0.75 and 0.55 < iv[1]["pinned_frac"] < 0.75
+    assert iv[2]["dip_median"] > iv[0]["dip_median"] + 0.3
+    assert any(abs(r["nu"] - 1.0) < 0.1 for r in s["resets"]) and any(abs(r["nu"] - 2.0) < 0.1 for r in s["resets"])

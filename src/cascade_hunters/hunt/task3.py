@@ -51,18 +51,74 @@ def _on_grid(c, nu_grid, w_grid, smear):
 
 
 def describe(M, E, nu, tol=4.0, jump=8.0, emax=60.0):
-    """Pinned width and resets per integer interval [k, k+1) of nu >= 0."""
+    """Per integer interval [k, k+1) of nu >= 0: width of the pinned window (ridge within tol meV of E_F), the
+    resets (ridge jumps > jump meV) and the branch energies: the ridge energy just before and just after the
+    largest jump of the interval (the energy the peak leaves E_F from, and the one it lands on)."""
     pin = F.pinned(M, E, tol, emax)
+    ridge = F.ridge(M, E, emax)
     res = F.resets(M, E, nu, jump, emax)
     out = {}
     for k in range(4):
-        sel = (nu >= k) & (nu < k + 1)
-        if sel.sum() < 2:
+        sel = np.where((nu >= k) & (nu < k + 1))[0]
+        if len(sel) < 2:
             continue
         step = np.median(np.diff(nu[sel]))
-        out[k] = dict(pinned_width=float(pin[sel].sum() * step),
-                      resets=[float(r) for r in res if k <= r < k + 1])
+        d = dict(pinned_width=float(pin[sel].sum() * step), n_cols=int(len(sel)),
+                 resets=[float(r) for r in res if k <= r < k + 1])
+        jumps = np.abs(np.diff(ridge[sel]))
+        if len(jumps) and jumps.max() > jump:
+            i = int(np.argmax(jumps))
+            d.update(branch_before=float(ridge[sel][i]), branch_after=float(ridge[sel][i + 1]),
+                     largest_jump_at=float(0.5 * (nu[sel][i] + nu[sel][i + 1])))
+        out[k] = d
     return out
+
+
+def real_features(dataset, panel, channel="didv", nu_window=3.95, emax=60.0, smooth=1.5):
+    """Features of a real map with the authors' gate calibration, for nu >= 0 and for nu <= 0 mirrored by
+    particle-hole symmetry (nu -> -nu, E -> -E), so both sides compare with the nu >= 0 theory."""
+    from ..io import load_experiment, gate_to_nu
+    ex = load_experiment(dataset, panel)
+    E = np.asarray(ex["bias"], float); y = np.asarray(ex[channel], float)
+    nu = gate_to_nu(ex["gate"], ex["panel_meta"])
+    keep = np.abs(nu) <= nu_window
+    nu, y = nu[keep], y[:, keep]
+    o = np.argsort(nu); nu, y = nu[o], y[:, o]
+    y = gaussian_filter1d(y, smooth / (E[1] - E[0]), axis=0)
+    em = min(emax, np.abs(E).max())
+    out = dict(dataset=dataset, panel=panel, channel=channel, emax=em,
+               measured_twist_deg=ex["panel_meta"].get("twist_angle_deg"),
+               bias_range=[float(E.min()), float(E.max())], nu_range=[float(nu.min()), float(nu.max())])
+    pos = nu >= -1e-9
+    if pos.sum() > 3:
+        out["nu_pos"] = describe(y[:, pos], E, nu[pos], emax=em)
+    neg = nu <= 1e-9
+    if neg.sum() > 3:
+        out["nu_neg_mirrored"] = describe(y[::-1][:, neg][:, ::-1], -E[::-1], -nu[neg][::-1], emax=em)
+    return out
+
+
+REAL_PANELS = (("wong2020", "fig1c_low_res"), ("wong2020", "fig1c_high_res"), ("oh2021", "fig1c"), ("oh2021", "fig1d"))
+
+
+def real(out=None):
+    res = [real_features(d, p) for d, p in REAL_PANELS]
+    for r in res:
+        for side in ("nu_pos", "nu_neg_mirrored"):
+            if side in r:
+                print(f"{r['dataset']}/{r['panel']} {side:16s} " + _fmt(r[side]))
+    if out:
+        Path(out).parent.mkdir(parents=True, exist_ok=True)
+        Path(out).write_text(json.dumps(res, indent=1))
+    return res
+
+
+def _fmt(d):
+    tot = sum(v["pinned_width"] for v in d.values())
+    return f"pinned {tot:.2f} | " + " | ".join(
+        f"[{i},{i + 1}) pin {v['pinned_width']:.2f} resets {','.join(f'{r:.2f}' for r in v['resets']) or '-'}"
+        + (f" branch {v['branch_before']:+.0f}->{v['branch_after']:+.0f} meV" if "branch_before" in v else "")
+        for i, v in d.items())
 
 
 def features(smear=2.0, out=None):
@@ -151,18 +207,114 @@ def compare(sources, smear=2.0, nodes=("th1.04_xi10_eps6", "th1.06_xi10_eps6"), 
     res = {k: describe(_on_grid(c, nu, E, smear), E, nu) for k, c in cs.items()}
     for k, d in res.items():
         tot = sum(v["pinned_width"] for v in d.values())
-        print(f"{k:28s} total pinned {tot:.2f} | " + " | ".join(
-            f"[{i},{i + 1}) pin {v['pinned_width']:.2f} resets {','.join(f'{r:.2f}' for r in v['resets']) or '-'}"
-            for i, v in d.items()))
+        print(f"{k:28s} " + _fmt(d))
     if out:
         Path(out).parent.mkdir(parents=True, exist_ok=True)
         Path(out).write_text(json.dumps(dict(smear_meV=smear, cascades=res), indent=1))
     return res
 
 
+# ------------------------------------------------------------------ robust signatures (task 1 on real maps)
+SIG_PANELS = REAL_PANELS[:3] + (("data_local/oh2021_deviceB", "fig1f"),)
+
+
+def signatures(sources=(), nodes=("th1.04_xi10_eps6", "th1.06_xi10_eps6", "th1.06_xi10_eps10"), smear=2.0,
+               emax=40.0, explore_dir="explore", out=None):
+    """signatures.extract on (1) the real maps under the authors' calibration, (2) the theory as computed (QMC,
+    tbg-ipt runs, grid nodes; Gaussian smear `smear` meV), (3) every finished fit with models.npz: data and model
+    maps of the fit on the fitted nu axis (data space). Same code, same window |E| <= emax, for all."""
+    from . import signatures as S
+    from .explore import load_panel
+    from ..io import gate_to_nu
+    res = dict(emax=emax, smear_meV=smear, real={}, theory={}, fits={})
+    for d, pnl in SIG_PANELS:
+        if not Path(d).is_dir() and d.startswith("data_local"):
+            continue
+        ex = load_panel(d, pnl)
+        nu = gate_to_nu(ex["gate"], ex["panel_meta"])
+        k = np.abs(nu) <= 3.95
+        s = S.extract(ex["bias"], nu[k], np.asarray(ex["didv"], float)[:, k], min(emax, np.abs(ex["bias"]).max()))
+        res["real"][f"{Path(d).name}/{pnl}"] = s
+        print(f"== {Path(d).name}/{pnl} (authors' calibration)  pinned {s['pinned_total']:.2f}  E_F-weight minima "
+              f"{[round(x, 2) for x in s['W_minima']]}\n" + S.fmt(s), flush=True)
+    nu = np.round(np.arange(-3.95, 3.951, 0.02), 3)
+    E = np.arange(-emax, emax + 1e-4, 0.25)
+    cs = {"qmc": load_qmc()}
+    cs.update({str(x): load_source(x) for x in sources})
+    cs.update({n: load_theory(n) for n in nodes})
+    for name, c in cs.items():
+        s = S.extract(E, nu, _on_grid(c, nu, E, smear), emax)
+        res["theory"][name] = s
+        print(f"== theory {name}  pinned {s['pinned_total']:.2f}  E_F-weight minima "
+              f"{[round(x, 2) for x in s['W_minima']]}\n" + S.fmt(s), flush=True)
+    for f in sorted(Path(explore_dir).glob("*/models.npz")):
+        cmp = S.compare_models(f, emax)
+        res["fits"][f.parent.name] = cmp
+        print(f"== fit {f.parent.name} (data space, fitted nu): RMS data - model")
+        for c in cmp:
+            dd = c["distance"]
+            print(f"  {c['model']:28s} W {dd['W']:.2f}  E_c {dd['Ec']:.1f} meV  dip {dd['dip']:.2f}")
+        b = cmp[0]
+        for side, s in (("data", b["data"]), (b["model"], b["model_sig"])):
+            print(f"  {side}: pinned {s['pinned_total']:.2f}\n" + S.fmt(s))
+    if out:
+        S.save(res, out)
+    return res
+
+
+# ------------------------------------------------------------------ chemical potential: Zhang 2026 vs the grid
+def _sawtooth(nu, mu, lo=0.0, hi=4.0):
+    """Per interval [k, k+1): detrended peak-to-peak amplitude of mu and the filling of its minimum (the reset:
+    mu drops, or stops rising, where the next flat-band level starts to fill)."""
+    out = []
+    for k in range(int(lo), int(hi)):
+        s = (nu >= k - 0.45) & (nu <= k + 1 - 0.05)
+        if s.sum() < 4:
+            continue
+        x, v = nu[s], mu[s]
+        r = v - np.polyval(np.polyfit(x, v, 1), x)
+        near = (x >= k - 0.45) & (x <= k + 0.45)
+        out.append(dict(interval=[k, k + 1], amplitude=float(r.max() - r.min()),
+                        reset=float(x[near][np.argmin(r[near])]) if near.any() else None))
+    return out
+
+
+def mu_compare(T_target=11.46, out=None):
+    """Zhang 2026 (planar tunnelling, 1.06 deg) mu(nu) at T_target against the 11.6 K IPT grid. The theory mu holds
+    the uniform Hartree shift (~200 meV over nu = 0..4) that the measurement does not show (~35 meV): only the
+    sawtooth is compared, after a linear detrend per interval. The jump at integer nu, not the total, carries the
+    correlation physics."""
+    from ..io import load_experiment
+    e = load_experiment("zhang2026", "fig2c_mu")
+    i = int(np.argmin(np.abs(e["T_K"] - T_target)))
+    data = _sawtooth(np.asarray(e["nu"], float), np.asarray(e["mu_meV"][i], float), 0, 4)
+    rows = []
+    for r in theory_index():
+        z = np.load(data_dir() / f"theory/ipt/{r['name']}.npz")
+        th = _sawtooth(np.round(z["nu"], 3), z["mu"], 0, 4)
+        amp = {t["interval"][0]: t["amplitude"] for t in th}
+        rows.append(dict(cascade=r["name"], theta=r["theta"], eps=r["eps"], w0w1=r["w0w1"], sawtooth=th,
+                         amp_ratio=float(np.mean([amp[d["interval"][0]] / max(d["amplitude"], 1e-9)
+                                                  for d in data if d["interval"][0] in amp and d["interval"][0] > 0]))))
+    rows.sort(key=lambda r: r["amp_ratio"])
+    print(f"Zhang 2026 at {e['T_K'][i]} K: " + " | ".join(
+        f"[{d['interval'][0]},{d['interval'][1]}) amplitude {d['amplitude']:.1f} meV reset {d['reset']:.2f}"
+        for d in data))
+    print("theory / data sawtooth amplitude (intervals 1..3), lowest 5 and highest 3 nodes:")
+    for r in rows[:5] + rows[-3:]:
+        print(f"  {r['cascade']:26s} ratio {r['amp_ratio']:.1f}  resets "
+              + ", ".join(f"{t['reset']:.2f}" for t in r["sawtooth"] if t["reset"] is not None))
+    res = dict(T_K=float(e["T_K"][i]), data=data, theory=rows)
+    if out:
+        Path(out).parent.mkdir(parents=True, exist_ok=True)
+        Path(out).write_text(json.dumps(res, indent=1))
+    return res
+
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["features", "blind", "compare"])
+    ap.add_argument("what", choices=["features", "blind", "compare", "real", "signatures", "mu"])
     ap.add_argument("--source", nargs="*", default=None,
                     help="blind: 'qmc' or a tbg-ipt sweep folder; compare: tbg-ipt sweep folders to add")
     ap.add_argument("--n", type=int, default=8)
@@ -175,6 +327,12 @@ def main(argv=None):
         print("QMC:", json.dumps(r["qmc"]))
         for x in r["closest_ipt"]:
             print(f"{x['cascade']:24s} pinned distance {x['pinned_distance']:.2f}  " + json.dumps(x["features"]))
+    elif a.what == "real":
+        real(a.out)
+    elif a.what == "signatures":
+        signatures(a.source or [], smear=a.smear, out=a.out)
+    elif a.what == "mu":
+        mu_compare(out=a.out)
     elif a.what == "compare":
         compare(a.source or [], a.smear, out=a.out)
     else:

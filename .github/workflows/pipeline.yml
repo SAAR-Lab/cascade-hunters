@@ -165,11 +165,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: wong2020_fig1c_low_res, cmd: "explore wong2020 fig1c_low_res --channel didv --emax 60" }
-          - { name: wong2020_fig1c_high_res, cmd: "explore wong2020 fig1c_high_res --channel didv --emax 60" }
-          - { name: oh2021_fig1c, cmd: "explore oh2021 fig1c --channel didv" }
-          - { name: oh2021_fig1d, cmd: "explore oh2021 fig1d --channel didv" }
+          - { name: wong2020_fig1c_low_res, cmd: "explore wong2020 fig1c_low_res --channel didv --emax 60 --gap_top 10 --extra qmc" }
+          - { name: wong2020_fig1c_high_res, cmd: "explore wong2020 fig1c_high_res --channel didv --emax 60 --gap_top 10 --extra qmc" }
+          - { name: oh2021_deviceB_fig1f, cmd: "explore data_local/oh2021_deviceB fig1f --channel didv --gap_top 10 --extra qmc" }
+          - { name: oh2021_fig1c, cmd: "explore oh2021 fig1c --channel didv --gap_top 10 --extra qmc" }
+          - { name: oh2021_fig1d, cmd: "explore oh2021 fig1d --channel didv --gap_top 10 --extra qmc" }
           - { name: qmc_features, cmd: "task3 features" }
+          - { name: zhang_mu, cmd: "task3 mu" }
           - { name: qmc_blind, cmd: "task3 blind --n 8" }
     name: task3 ${{ matrix.name }}
     env: { HF_HUB_OFFLINE: "1" }
@@ -185,11 +187,13 @@ jobs:
           fail-on-cache-miss: true
       - name: Run
         run: |
+          # Oh 2021 Fig. 1f (Device B = the Wong 2020 device) is not in the hackathon dataset: from Zenodo
+          [ "${{ matrix.name }}" = "oh2021_deviceB_fig1f" ] && python scripts/fetch_oh_deviceB.py --out data_local/oh2021_deviceB
           case "${{ matrix.name }}" in
-            qmc_*) OUT="explore/${{ matrix.name }}.json" ;;
+            qmc_*|zhang_*) OUT="explore/${{ matrix.name }}.json" ;;
             *)     OUT="explore/${{ matrix.name }}" ;;
           esac
-          if [ "${{ matrix.name }}" = "qmc_features" ]; then W=""; else W="--workers $(nproc)"; fi
+          case "${{ matrix.name }}" in qmc_features|zhang_mu) W="" ;; *) W="--workers $(nproc)" ;; esac
           python -m cascade_hunters.hunt.${{ matrix.cmd }} $W --out "$OUT"
       - uses: actions/upload-artifact@v4
         with: { name: "task3-${{ matrix.name }}", path: explore/ }
@@ -226,6 +230,8 @@ jobs:
         with: { pattern: task3-*, path: explore, merge-multiple: true }
       - name: Report
         run: |
+          # robust signatures (task 1): data, theory, and every fit in data space (explore/*/models.npz)
+          python -m cascade_hunters.hunt.task3 signatures --out explore/signatures.json || true
           python -m cascade_hunters.hunt.report --out results/REPORT.md
           cat results/REPORT.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
