@@ -105,3 +105,13 @@ neighbours and the full bench need the official data.
 pseudo-experiments drawn the official way. We used it to test the whole pipeline on four cascades we computed
 ourselves (θ = 1.05°, ε = 5–8, w0/w1 = 0.8) where huggingface.co was unreachable. **Those numbers are not an
 estimate of the test score**: that needs the 86 official cascades (`bench.py` on the real data).
+
+## Project deliverables
+
+- [Project write-up (DOCX, importable into Google Docs)](docs/Cascade_Hunter_Project_Write-Up.docx)
+- [Project write-up (PDF)](docs/Cascade_Hunter_Project_Write-Up.pdf)
+- [Project presentation (PowerPoint)](docs/Cascade_Hunter_Project_Presentation.pptx)
+- [Project presentation (PDF)](docs/Cascade_Hunter_Project_Presentation.pdf)
+- [Editable Excalidraw architecture source](docs/cascade_hunter_architecture.excalidraw)
+
+The deck follows the supplied presentation template and uses one hand-drawn-style architecture figure. The earlier charts and draft figures have been removed.

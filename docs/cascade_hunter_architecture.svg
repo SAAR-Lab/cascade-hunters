@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="720" viewBox="0 0 1500 720">
+<style>text{font-family:'Comic Sans MS','Chalkboard SE',cursive;fill:#242424}</style>
+<rect width="1500" height="720" fill="#ffffff"/>
+<text x="750.0" y="64.0" text-anchor="middle" dominant-baseline="middle" font-size="34" fill="#242424">
+<tspan x="750.0" dy="0">Cascade Hunter · analysis by synthesis</tspan>
+</text>
+<text x="750.0" y="111.0" text-anchor="middle" dominant-baseline="middle" font-size="19" fill="#58636d">
+<tspan x="750.0" dy="0">The candidate is a proposal; reproducing the measured current is the evidence.</tspan>
+</text>
+<path d="M73,208 C59,209 57,222 58,234 L59,371 Q60,391 81,391 L266,392 Q287,390 286,368 L287,232 Q285,209 262,209 Z" fill="#e9edf0" stroke="#242424" stroke-width="2.5"/>
+<text x="172.5" y="260.0" text-anchor="middle" dominant-baseline="middle" font-size="22" fill="#242424">
+<tspan x="172.5" dy="0">Observed map</tspan>
+</text>
+<text x="172.5" y="317.95" text-anchor="middle" dominant-baseline="middle" font-size="17" fill="#58636d">
+<tspan x="172.5" dy="0">current + dI/dV</tspan>
+<tspan x="172.5" dy="22.1">bias × gate</tspan>
+</text>
+<path d="M368,208 C354,209 352,222 353,234 L354,371 Q355,391 376,391 L571,392 Q592,390 591,368 L592,232 Q590,209 567,209 Z" fill="#a9d8fa" stroke="#242424" stroke-width="2.5"/>
+<text x="472.5" y="260.0" text-anchor="middle" dominant-baseline="middle" font-size="22" fill="#242424">
+<tspan x="472.5" dy="0">Propose candidates</tspan>
+</text>
+<text x="472.5" y="317.95" text-anchor="middle" dominant-baseline="middle" font-size="17" fill="#58636d">
+<tspan x="472.5" dy="0">gate-map search</tspan>
+<tspan x="472.5" dy="22.1">optional CNN proposes</tspan>
+</text>
+<path d="M673,208 C659,209 657,222 658,234 L659,371 Q660,391 681,391 L876,392 Q897,390 896,368 L897,232 Q895,209 872,209 Z" fill="#d2c1ff" stroke="#242424" stroke-width="2.5"/>
+<text x="777.5" y="260.0" text-anchor="middle" dominant-baseline="middle" font-size="22" fill="#242424">
+<tspan x="777.5" dy="0">Profile exact fit</tspan>
+</text>
+<text x="777.5" y="317.95" text-anchor="middle" dominant-baseline="middle" font-size="17" fill="#58636d">
+<tspan x="777.5" dy="0">forward model</tspan>
+<tspan x="777.5" dy="22.1">instrument + scales</tspan>
+</text>
+<path d="M978,208 C964,209 962,222 963,234 L964,371 Q965,391 986,391 L1156,392 Q1177,390 1176,368 L1177,232 Q1175,209 1152,209 Z" fill="#ffe99a" stroke="#242424" stroke-width="2.5"/>
+<text x="1070.0" y="260.0" text-anchor="middle" dominant-baseline="middle" font-size="22" fill="#242424">
+<tspan x="1070.0" dy="0">Calibrated evidence</tspan>
+</text>
+<text x="1070.0" y="317.95" text-anchor="middle" dominant-baseline="middle" font-size="17" fill="#58636d">
+<tspan x="1070.0" dy="0">profiled misfit</tspan>
+<tspan x="1070.0" dy="22.1">candidate probabilities</tspan>
+</text>
+<path d="M1258,208 C1244,209 1242,222 1243,234 L1244,371 Q1245,391 1266,391 L1431,392 Q1452,390 1451,368 L1452,232 Q1450,209 1427,209 Z" fill="#c7efcf" stroke="#242424" stroke-width="2.5"/>
+<text x="1347.5" y="260.0" text-anchor="middle" dominant-baseline="middle" font-size="22" fill="#242424">
+<tspan x="1347.5" dy="0">Near-hit decision</tspan>
+</text>
+<text x="1347.5" y="317.95" text-anchor="middle" dominant-baseline="middle" font-size="17" fill="#58636d">
+<tspan x="1347.5" dy="0">maximize expected</tspan>
+<tspan x="1347.5" dy="22.1">challenge score</tspan>
+</text>
+<path d="M290,300 Q321.8,300.0 350,300 M338,289 L350,300 L337,303" fill="none" stroke="#242424" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M600,300 Q629.15,300.0 655,300 M643,289 L655,300 L642,303" fill="none" stroke="#242424" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M905,300 Q934.15,300.0 960,300 M948,289 L960,300 L947,303" fill="none" stroke="#242424" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1185,300 Q1214.15,300.0 1240,300 M1228,289 L1240,300 L1227,303" fill="none" stroke="#242424" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M368,478 C354,479 352,492 353,504 L354,583 Q355,603 376,603 L876,604 Q897,602 896,580 L897,502 Q895,479 872,479 Z" fill="#ffffff" stroke="#242424" stroke-width="2.5" stroke-dasharray="10 8"/>
+<text x="625.0" y="508.5" text-anchor="middle" dominant-baseline="middle" font-size="20" fill="#242424">
+<tspan x="625.0" dy="0">When fit is poor, widen the shortlist</tspan>
+</text>
+<text x="625.0" y="555.0" text-anchor="middle" dominant-baseline="middle" font-size="21" fill="#58636d">
+<tspan x="625.0" dy="0">k = 10 / 20 / 40 / 86</tspan>
+</text>
+<path d="M775,395 Q775.0,398.2 775,475 M763,464 L775,475 L762,478" fill="none" stroke="#242424" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M978,478 C964,479 962,492 963,504 L964,583 Q965,603 986,603 L1431,604 Q1452,602 1451,580 L1452,502 Q1450,479 1427,479 Z" fill="#ffffff" stroke="#242424" stroke-width="2.5" stroke-dasharray="10 8"/>
+<text x="1207.5" y="510.0" text-anchor="middle" dominant-baseline="middle" font-size="20" fill="#242424">
+<tspan x="1207.5" dy="0">Local pilot · 18 maps · 4 of 86 nodes</tspan>
+</text>
+<text x="1207.5" y="557.0" text-anchor="middle" dominant-baseline="middle" font-size="16" fill="#58636d">
+<tspan x="1207.5" dy="0">Promising signal, not the official test score</tspan>
+</text>
+<path d="M1070,395 Q1070.0,398.2 1070,475 M1058,464 L1070,475 L1057,478" fill="none" stroke="#242424" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="750.0" y="665.0" text-anchor="middle" dominant-baseline="middle" font-size="16" fill="#58636d">
+<tspan x="750.0" dy="0">Official validation still required: all 86 theory nodes and the 240-map test split.</tspan>
+</text>
+</svg>
