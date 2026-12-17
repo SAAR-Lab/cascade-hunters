@@ -44,7 +44,10 @@
 * **Sigmas.** 238 of 240 rows sit at the floors (0.01° for θ, 0.5 for ε, 0.05 for w0/w1). These floors equal the
   near-hit tolerances, so the 2σ coverage on θ and ε will equal the near-hit rate on them: they are not informative
   uncertainties, except for pe_3785 (σ_θ 0.024) and pe_6925 (0.013), where the posterior spreads over neighbours.
-  The 6 rescued maps also sit at the floors, although pe_1560 still fits only to 1.5e-3 per column.
+  The 6 rescued maps also sit at the floors, and we checked that this is justified rather than widening them by
+  hand. Five reach on-grid misfits (1e-5 to 1e-11) with the next node 114 to 3e8 times worse. pe_1560 fits only to
+  1.5e-3 per column, but the next node is still 12 times worse; even treating its residual as a systematic floor
+  (posterior from R + R_best) leaves 1.3 % on the neighbour, a θ spread of 0.002°, below the floor.
 * Unit tests: `pytest -q` (29 tests). Cost: ~10 min of one core per map; the 300 maps run in ~1 h on GitHub Actions
   (15 shards, `.github/workflows/pipeline.yml`).
 
