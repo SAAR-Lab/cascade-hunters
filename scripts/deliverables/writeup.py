@@ -187,11 +187,11 @@ def build(out: Path, figs: dict) -> Path:
          "grid lacks pulls θ to 1.00°."],
         [("What drives the fit. ", True), "The χ² gap between nodes comes from the branch energies, not from the "
          "weight at E_F. The hole side alone gives the whole-map answer: the side the theory describes."],
-        [("Solver bias, measured. ", True), "Running IPT at the exact point of the QMC reference narrows the pinned "
-         "windows by 40 % (1.55 vs 2.60). On 8 blind QMC-made maps we recover θ and ε 8/8 but w0/w1 0/8, with "
-         "misfits ~1000× those of on-grid maps: a large fitted ε is biased up, and w0/w1 is the least reliable label."],
+        [("Solver bias, measured. ", True), "Running IPT at the assumed QMC point narrows the pinned "
+         "windows by 40 % (1.55 vs 2.60). On 8 blind QMC-made maps the decision gets w0/w1 right 8/8 but ε off by +3 "
+         "(θ by −0.03), with misfits ~1000× those of on-grid maps: a fitted ε is biased up."],
         [("Missing physics. ", True), "On the electron side and near neutrality the theory fails. We excluded "
-         "constant-current feedback, tip band bending, heterostrain ≤ 0.15 %, temperature, f–f hopping and the "
+         "constant-current feedback, tip band bending, heterostrain ≤ 0.15 %, temperature, f-f hopping and the "
          "THF particle-hole terms by direct test; what remains is local (tip, AA site), ordered (Oh's K-IVC-like "
          "gap at 0.2 K) or a band asymmetry beyond the THF model."],
     ]:
