@@ -6,6 +6,12 @@ Data: [huggingface.co/datasets/omniscale-ai/cascade-hunters](https://huggingface
 
 **Prize fund: 1,500 USD.** Submit through the form [forms.gle/fUJh65WQHAHHuTGy5](https://forms.gle/fUJh65WQHAHHuTGy5).
 
+## Cascade Hunter solution
+
+![Cascade Hunter pipeline](cascade_hunter_pipeline.png)
+
+Our solution uses analysis by synthesis: physics-informed gate-map search proposes candidates, exact forward-model fits profile instrument nuisance parameters, and a calibrated near-hit-aware decision ranks the 86 theory nodes. The editable [Excalidraw pipeline](cascade_hunter_pipeline.excalidraw), [project write-up](Cascade_Hunter_Project_Write-Up.pdf), and [presentation](Cascade_Hunter_Project_Presentation.pdf) are included in this repository.
+
 ## The cascade
 Two graphene sheets twisted by about 1.1° form a moiré pattern with a period of ~13 nm. At this "magic" angle the lowest electronic bands
 become almost flat, so the kinetic energy of the electrons is tiny and their mutual repulsion takes over.

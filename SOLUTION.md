@@ -22,11 +22,9 @@ Code: `src/cascade_hunters/hunt/` (the starter kit is unchanged). Tests: `tests/
 
 ## Pipeline
 
-```
-map ──► proposers ─────────────► exact fit of the shortlist ──► widen if the best fit is bad ──► calibrated p ──► near-mass decision
-        table search (physics)     profiled misfit on current      k = 10 → 20 → 40 → 86           softmax of −log R    argmax_j Σ_k A[j,k] p_k
-        ∪ CNN (optional)                                                                                              finite sigmas with floors
-```
+![Cascade Hunter pipeline](docs/cascade_hunter_pipeline.png)
+
+Editable Excalidraw source: [cascade_hunter_pipeline.excalidraw](docs/cascade_hunter_pipeline.excalidraw)
 
 | Step | Module | What it does |
 | --- | --- | --- |

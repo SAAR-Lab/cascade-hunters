@@ -7,6 +7,14 @@ A challenge of the [Machine Learning for Microscopy Hackathon 3](https://kalinin
 > Submission summary: [SUBMIT.md](SUBMIT.md). Method and all results: [SOLUTION.md](SOLUTION.md). How to rerun
 > everything: [Reproduce our results](#reproduce-our-results-end-to-end) below. The starter kit after that section is
 > unchanged.
+>
+> **Submission deliverables** (rebuilt by `python scripts/build_deliverables.py`):
+> [two-page write-up](docs/Cascade_Hunter_Project_Write-Up.pdf) ·
+> [presentation](docs/Cascade_Hunter_Project_Presentation.pdf) ([PPTX](docs/Cascade_Hunter_Project_Presentation.pptx)) ·
+> [two-minute pitch script](docs/Cascade_Hunter_2min_Pitch.md) ·
+> [pipeline figure](docs/cascade_hunter_pipeline.png) (editable: [Excalidraw](docs/cascade_hunter_pipeline.excalidraw), open it at excalidraw.com).
+>
+> ![Cascade Hunter pipeline](docs/cascade_hunter_pipeline.png)
 
 ## Reproduce our results end to end
 
@@ -110,6 +118,7 @@ expected to change. Every number is discussed in [SUBMIT.md](SUBMIT.md) and [SOL
 |---|---|
 | `src/cascade_hunters/hunt/` | the engine: `render.py` (operator), `objective.py`, `gatemap.py`, `fit.py`, `pipeline.py`, `decide.py`, `predict.py` (task 2); `explore.py`, `signatures.py`, `task3.py`, `report.py` (tasks 1 and 3) |
 | `scripts/` | `run_all.sh`, `run_task3.sh`, `run_twin.sh`, `fetch_oh_deviceB.py` |
+| `docs/` | submission deliverables: write-up, presentation, pitch script, pipeline figure (`python scripts/build_deliverables.py` rebuilds them) |
 | `submissions/` | `hunter_test.csv` (submitted), `hunter_dev.csv` |
 | `explore/` | per real map: `summary.json`, `analysis.json`, `cascades.csv`, `best_fit.png`, `models.npz`; `signatures.json`, `qmc_blind.json`, `qmc_twin_compare.json`, `zhang_mu.json` |
 | `results/` | `REPORT.md`, `real_experiments.csv`, gate results |
