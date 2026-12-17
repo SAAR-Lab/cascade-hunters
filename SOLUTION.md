@@ -1,4 +1,4 @@
-# Cascade Hunter — inverting the simulator
+# Cascade Hunter: inverting the simulator
 
 Our approach to challenge 2.3. **We do not train a model to guess the cascade: we invert the public generator.**
 For every map, an analysis-by-synthesis engine re-renders the map, without noise, for candidate cascades. It fits
@@ -30,7 +30,7 @@ map ──► proposers ─────────────► exact fit of 
 
 | Step | Module | What it does |
 | --- | --- | --- |
-| Operator | `render.py` | Generator stages in the generator's order: nearest filling with Gauss–Hermite smear in ν, f + r_cf·c, broadening, shift by dE0 + γ_tip·ν, transmission, cumulative trapezoid, I(0) = 0, set point. The broadening is linear, so it is applied once per theory filling and cached. Equal to `make_pseudo` to ~1e-13. |
+| Operator | `render.py` | Generator stages in the generator's order: nearest filling with Gauss-Hermite smear in ν, f + r_cf·c, broadening, shift by dE0 + γ_tip·ν, transmission, cumulative trapezoid, I(0) = 0, set point. The broadening is linear, so it is applied once per theory filling and cached. Equal to `make_pseudo` to ~1e-13. |
 | Objective | `objective.py` | R = Σ_j (1 − cos²(y_j, m_j)): per-column scale profiled in closed form (`a_j = y·m / m·m`), each column weighted by 1/‖y_j‖². Columns with a zero model count as fully missed. |
 | Transmission | `objective.varpro` | τ(V) is a free Legendre series of degree 5. It contains the generator's exp(κV/100)(1 + c1V + c2V²) to ~1e-7, and it enters linearly, so it is profiled (alternating least squares, warm-started). This removes the transmission/broadening local minima. |
 | Gate map | `gatemap.py` | V_cnp, lever arm and c_nl act only through the nearest theory filling, so the objective is a staircase with zero gradient. Search: table E[j, i] = misfit of observed column j against filling i, then about 195,000 gate maps by lookup, then exact local refinement. |
@@ -54,7 +54,7 @@ w0/w1 and ε ± 2.
 ## Validation
 
 `bench.py` draws maps exactly as `_pseudo_set.main` draws the official set (uniform cascade, profiles balanced per
-level, jitter 0.7–1.3, float32 storage), runs the hunter and the starter-kit baseline on the **same** maps, scores
+level, jitter 0.7-1.3, float32 storage), runs the hunter and the starter-kit baseline on the **same** maps, scores
 both with the official `score()`, and gives a bootstrap interval stratified by level for each score and for the
 difference. `--split_half` calibrates τ on one half and evaluates on the other.
 
@@ -80,7 +80,7 @@ Points to settle before reading physics off the fits:
 ## Cost
 
 About 10 s per candidate on one core (2 broadening starts), plus a second pass on flagged maps. With k = 10 that
-is about 1.5–2 min per map, so the 240 test maps take about 1 h on 8 cores. The table proposer costs about 0.1 s
+is about 1.5-2 min per map, so the 240 test maps take about 1 h on 8 cores. The table proposer costs about 0.1 s
 per cascade.
 
 ## Results so far (local data, not the official set)
@@ -103,7 +103,7 @@ neighbours and the full bench need the official data.
 
 `tools/make_local_dataset.py` builds a dataset in the official layout from `tbg-ipt` sweep folders, with
 pseudo-experiments drawn the official way. We used it to test the whole pipeline on four cascades we computed
-ourselves (θ = 1.05°, ε = 5–8, w0/w1 = 0.8) where huggingface.co was unreachable. **Those numbers are not an
+ourselves (θ = 1.05°, ε = 5-8, w0/w1 = 0.8) where huggingface.co was unreachable. **Those numbers are not an
 estimate of the test score**: that needs the 86 official cascades (`bench.py` on the real data).
 
 ## Results on the official data (16 December 2026)
@@ -133,7 +133,7 @@ Changes made after running on the official data:
   misfit gaps are large.
 - `predict` recomputes the decision from the cached misfits, so recalibrating does not refit.
 
-Cost on 14 workers (16-core machine): about 8–10 min per map per worker, 66 min for the 60 dev maps.
+Cost on 14 workers (16-core machine): about 8-10 min per map per worker, 66 min for the 60 dev maps.
 
 ## Running everything on GitHub Actions
 
@@ -162,10 +162,10 @@ Cost on 14 workers (16-core machine): about 8–10 min per map per worker, 66 mi
 - Starts from tip gating ±1.2 meV/ν as in task 2, and the fits over the 86 cascades run in parallel (`--workers`).
 - IPT vs QMC (`hunt.task3 features`): the total width of the pinned windows over ν ∈ [0, 4) is 2.60 for the QMC
   reference (cascade_plot_2: THF, no strain, 11.6 K, the IPT grid's model and temperature) and at most 2.15 over
-  the 86 IPT nodes (1.65–1.80 at θ ≈ 1.05°, w0/w1 = 0.8, ε = 6). IPT narrows the windows by about 30 %, and the
+  the 86 IPT nodes (1.65-1.80 at θ ≈ 1.05°, w0/w1 = 0.8, ε = 6). IPT narrows the windows by about 30 %, and the
   width grows with ε, so an IPT fit of a QMC-like sample is pushed to large ε: read a large fitted ε as biased
   upward. The QMC run's (θ, ε, w0/w1) are not stated in its README; we assume the THF set of Rai, Crippa et al.
-- The theory μ(ν) stored with the IPT grid (~200 meV over ν = 0–3.5 at ε = 6) includes the uniform Hartree term
+- The theory μ(ν) stored with the IPT grid (~200 meV over ν = 0-3.5 at ε = 6) includes the uniform Hartree term
   and is not comparable as is with the measured μ(ν) (~20 meV); only the jumps at integer fillings would be.
 
 ## The IPT twin of the QMC reference (tbg-ipt)
@@ -281,9 +281,9 @@ dI/dV channel, flat-band columns, blind fits (the measured twist is read only af
   the dip changes its best node: there the grid has no counterpart of the data. In data space (same extractor on data
   and fit, `explore/signatures.json`) the dip distance is 0.22 on the hole side against 0.89 on the electron side.
 * **Oh Device A** needs the instrument at its bounds (σ_E = 20 meV, T_exp = 15 K, prior penalty 2271): the 0.4 %
-  heterostrain broadens the bands and the grid has no strain. The top 5 spans θ 1.08–1.10 for 1.13 measured, and with
+  heterostrain broadens the bands and the grid has no strain. The top 5 spans θ 1.08-1.10 for 1.13 measured, and with
   the dip the best node moves to θ 1.00 / ε 4: on this sample θ is not identified, ε and w0/w1 only loosely. Fig. 1d
-  of the same sample confirms it: its 5 best nodes lie within 0.7 in χ²/dof (91) over θ 1.04–1.08 and ε 6–10.
+  of the same sample confirms it: its 5 best nodes lie within 0.7 in χ²/dof (91) over θ 1.04-1.08 and ε 6-10.
 * **Blind QMC test** (`task3 blind --n 8`, run on GitHub Actions, run 50028549215, the local run having been stopped
   for lack of memory; `explore/qmc_blind.json`). 8 pseudo-experiments built from the CT-QMC reference
   (θ 1.02, ε 9, w0/w1 0.8), 4 instrument profiles × easy/medium, fitted against the IPT grid:
@@ -295,9 +295,9 @@ dI/dV channel, flat-band columns, blind fits (the measured twist is read only af
 
   - The solver bias predicted by the twin is seen: IPT pins less than QMC, so the fit makes up the wider QMC windows
     with the largest ε of the grid (10, its edge) and a larger w0/w1 (0.9). θ is not biased.
-  - The best misfit is 0.008–0.013 per column against ~1e-5 for a map made from the grid: three orders of magnitude,
-    a reliable flag that the source is off the grid. θ 1.00 and 1.02 are not separated (misfit ratio 1.00–1.07).
-  - Fitted T_exp 9.5–13 K for 11.6 K in the QMC; γ_tip 0.2–0.6 meV/ν absorbs part of the bias.
+  - The best misfit is 0.008-0.013 per column against ~1e-5 for a map made from the grid: three orders of magnitude,
+    a reliable flag that the source is off the grid. θ 1.00 and 1.02 are not separated (misfit ratio 1.00-1.07).
+  - Fitted T_exp 9.5-13 K for 11.6 K in the QMC; γ_tip 0.2-0.6 meV/ν absorbs part of the bias.
   - For the real maps this bias goes in the same direction as our reading: ε = 4 is the *lower* edge of the grid, and
     a QMC-like sample is pushed *upward* in ε, so the real ε is at most 4 within this model family; w0/w1 is the
     least reliable of the three labels.
