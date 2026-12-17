@@ -81,6 +81,7 @@ fits seen through the fitted instrument:
 | Temperature (6 K instead of 11.6 K, tbg-ipt) | pinning gets *stronger* |
 | Heterostrain 0.15 % (QMC set 3) | no dip, no asymmetry |
 | Ordered K-IVC phase (QMC set 5, 5.8 K) | gap on [−2.55, −2) like Oh at 0.2 K; absent in Wong at 6 K |
+| Particle-hole asymmetry of the single-particle bands beyond the THF model (Kang & Vafek, PRB 107, 075408 (2023); Hou et al., PRB 111, 125140 (2025)) | **not tested**: absent from the grid (computed for ν ≥ 0 only; its ν < 0 side is the particle-hole mirror, `_pseudo_set.mirrored`) and from tbg-ipt; open hypothesis |
 | Tip state / local AA-site asymmetry | most compatible (Wong reports a tip crash that made the valence band "cross E_F without pinning") |
 
 ---
@@ -171,7 +172,8 @@ None of these brings the theory closer on the electron side or near neutrality:
 * cooling to 6 K *strengthens* pinning;
 * t0 keeps the peak within 1.5 meV of E_F, when the data need 5-15 meV.
 
-The missing physics is either **local** (tip state, AA site) or an **ordered state at low temperature**.
+The missing physics is **local** (tip state, AA site), an **ordered state at low temperature**, or a
+**particle-hole asymmetry of the bands** beyond the THF model (open, not tested).
 * The gap of Oh's data near ν −2.5 at 0.2 K matches the ordered (K-IVC) QMC set.
 * It matches what Oh et al. report at low temperature.
 
@@ -192,7 +194,8 @@ grid node, so it cannot measure ε.
 >
 > For the theory's failures, we excluded several causes by direct test: the constant-current feedback, tip band
 > bending, heterostrain up to 0.15 %, temperature, f-f hopping and the particle-hole breaking terms of the THF model.
-> What is missing is local (tip, AA site) or ordered.
+> What is missing is local (tip, AA site), ordered, or a particle-hole asymmetry of the single-particle bands that
+> the THF grid does not contain (Kang & Vafek 2023; not tested here).
 >
 > The IPT solver narrows the pinned windows by 40 % compared with QMC. On QMC-generated maps it recovers θ and ε but
 > not w0/w1, and its misfit flags the bias. Read with that bias, the real ε is at most 4.

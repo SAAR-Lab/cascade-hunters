@@ -233,6 +233,7 @@ is a dip *in energy* at a non-integer filling.
 | temperature (6 K vs grid 11.6 K) | tbg-ipt at 6 K | pinning is stronger (W 6.0 vs 3.9) |
 | heterostrain (QMC cascade_plot_3, 0.15 %) | same extractor | no dip (<= 0.07), no asymmetry |
 | ordered K-IVC phase (QMC cascade_plot_5, 5.8 K) | same extractor | gap on nu in [-2.55, -2) (+0.69) like Oh at 0.2 K (+0.47 Device A, +0.20 Device B), absent in Wong at 6 K; inside the windows inconclusive (omega step 3.4 meV) |
+| particle-hole asymmetry of the single-particle bands, beyond the THF model (Kang & Vafek, PRB 107, 075408 (2023): a previously overlooked term of the continuum model gives a non-negligible asymmetry near Gamma; Hou et al., PRB 111, 125140 (2025): different ordered states for electron and hole doping) | not in the grid, computed for nu >= 0 only, its nu < 0 side being the particle-hole mirror (`_pseudo_set.mirrored`), nor in tbg-ipt | **not tested**: open hypothesis |
 | tip state / local AA-site asymmetry | Wong 2020 reports a tip crash that made "the valence flat band appear to cross E_F without pinning"; Oh's Device A electron side is pinned | most compatible; not testable without another electron-side map of the Wong device |
 
 The fits of the hole side and of the electron side of Wong 2020 alone (`explore --nu_range`, in `run_task3.sh`) say
@@ -308,7 +309,8 @@ dI/dV channel, flat-band columns, blind fits (the measured twist is read only af
 > (Oh 2021, Device B). It fails near charge neutrality and on Wong's electron side. For these two gaps we have
 > excluded the constant-current feedback, the tip band bending, heterostrain up to 0.15 %, the temperature, the f-f
 > hopping and the particle-hole breaking terms of the THF model: the missing physics there is either local (tip,
-> AA site) or ordered. Oh's low-temperature gap near nu = -2.5 is compatible with the ordered QMC (K-IVC).
+> AA site), ordered, or a particle-hole asymmetry of the single-particle bands that the THF grid does not
+> contain (not tested). Oh's low-temperature gap near nu = -2.5 is compatible with the ordered QMC (K-IVC).
 >
 > Blind fits of the real maps give ε = 4 and w0/w1 = 0.7 for the Wong device at 6 K and at 0.2 K, and θ = 1.08
 > against 1.06 measured at 6 K. At 0.2 K a gap at E_F (depth 0.8, width 14 meV) appears that the normal-state grid
