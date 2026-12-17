@@ -171,8 +171,10 @@ Cost on 14 workers (16-core machine): about 8-10 min per map per worker, 66 min 
 ## The IPT twin of the QMC reference (tbg-ipt)
 
 tbg-ipt's default parameters are the THF set of arXiv:2509.18256 (θ = 1.05°, w0/w1 = 0.8, ξ = 10 nm, ε = 6). With
-Lorenzo Crippa's mean field (`IPT_TERMS=lmf`) and T = 11.6 K this is the model, point and temperature of the QMC
-reference `cascade_plot_2`, so an IPT cascade there differs from the QMC only by the impurity solver
+Lorenzo Crippa's mean field (`IPT_TERMS=lmf`) and T = 11.6 K this is the model and temperature of the QMC
+reference `cascade_plot_2`. The dataset does not state the QMC run's θ, ε or w0/w1 (`theory/qmc/README.md`,
+`for_ai.pdf`): we **assume** the standard THF point of the paper it cites (Rai, Crippa et al., PRX 14, 031045 (2024)).
+Under that assumption an IPT cascade there differs from the QMC only by the impurity solver
 (`scripts/run_twin.sh`; 40 of 41 fillings converged, ν = 4.0 did not and is dropped).
 
 | cascade | pinned width per [k, k+1), k = 0..3 | total | resets |
@@ -234,7 +236,7 @@ is a dip *in energy* at a non-integer filling.
 | heterostrain (QMC cascade_plot_3, 0.15 %) | same extractor | no dip (<= 0.07), no asymmetry |
 | ordered K-IVC phase (QMC cascade_plot_5, 5.8 K) | same extractor | gap on nu in [-2.55, -2) (+0.69) like Oh at 0.2 K (+0.47 Device A, +0.20 Device B), absent in Wong at 6 K; inside the windows inconclusive (omega step 3.4 meV) |
 | particle-hole asymmetry of the single-particle bands, beyond the THF model (Kang & Vafek, PRB 107, 075408 (2023): a previously overlooked term of the continuum model gives a non-negligible asymmetry near Gamma; Hou et al., PRB 111, 125140 (2025): different ordered states for electron and hole doping) | not in the grid, computed for nu >= 0 only, its nu < 0 side being the particle-hole mirror (`_pseudo_set.mirrored`), nor in tbg-ipt | **not tested**: open hypothesis |
-| tip state / local AA-site asymmetry | Wong 2020 reports a tip crash that made "the valence flat band appear to cross E_F without pinning"; Oh's Device A electron side is pinned | most compatible; not testable without another electron-side map of the Wong device |
+| tip state / local AA-site asymmetry | the tip-crash sentence of Wong 2020 (Extended Data Fig. 6: "the valence flat band appear[s] to cross E_F without pinning") concerns another measurement (Device A, 1.01°, after a crash) and the valence band, while our anomaly is on the electron side | possible, not shown: no evidence for this map |
 
 The fits of the hole side and of the electron side of Wong 2020 alone (`explore --nu_range`, in `run_task3.sh`) say
 whether the hole side, which the theory describes, points to the same node as the whole map.
@@ -270,8 +272,15 @@ dI/dV channel, flat-band columns, blind fits (the measured twist is read only af
 * **ε and w0/w1 are stable** on the Wong device: ε = 4, w0/w1 = 0.7 on all three maps (two resolutions at 6 K and
   Device B at 0.2 K). θ is within 0.02 of the measured 1.06 at 6 K; at 0.2 K it moves to 1.00 (σ_θ 0.03), the
   pinned windows being cut by the gap at E_F (below).
-* **The grid fits better than the CT-QMC reference and its IPT twin** on every map: the solver bias found on the
-  synthetic task is not what limits the fit of real data.
+* **QMC against IPT.** The best of 86 nodes beats the single QMC point on every map, but that comparison is not fair.
+  At the same assumed point (QMC against the IPT nodes θ 1.04 and 1.06 at ε 6, `fits.json`) it is mixed: QMC fits
+  worse on the 6 K hole-side maps (Wong low res 1469 vs 1112/1180) and on Oh fig1c (731 vs 496/483), better on Wong's
+  electron side (270 vs 299/297), Device B (89 vs 97/95) and Oh fig1d (93 vs 98/101). We cannot conclude that the
+  solver bias does not limit the fit.
+* **χ²/dof of 77-1520** mean that even the best node is far from the data: the noise level from 4th-order
+  differences underestimates the real error (correlated noise, digitisation, unmodelled instrument). Differences
+  of χ² between nodes are dominated by the systematic misfit, and σ_θ (top 5) is a heuristic spread, not an
+  uncertainty. We read ratios of χ² and stability across maps.
 * **Dip at E_F: temperature-dependent.** At 6 K a ν-independent dip is rejected (d ≤ 0.10, ranking unchanged). On
   the same device at 0.2 K it is strongly favoured (d = 0.79, w = 14 meV, χ²/dof 77 → 58) and the best node does
   not change. This is a low-temperature gap at E_F, absent from the normal-state grid (11.6 K), as in the ordered
@@ -286,39 +295,43 @@ dI/dV channel, flat-band columns, blind fits (the measured twist is read only af
   the dip the best node moves to θ 1.00 / ε 4: on this sample θ is not identified, ε and w0/w1 only loosely. Fig. 1d
   of the same sample confirms it: its 5 best nodes lie within 0.7 in χ²/dof (91) over θ 1.04-1.08 and ε 6-10.
 * **Blind QMC test** (`task3 blind --n 8`, run on GitHub Actions, run 50028549215, the local run having been stopped
-  for lack of memory; `explore/qmc_blind.json`). 8 pseudo-experiments built from the CT-QMC reference
-  (θ 1.02, ε 9, w0/w1 0.8), 4 instrument profiles × easy/medium, fitted against the IPT grid:
+  for lack of memory; `explore/qmc_blind.json`). 8 pseudo-experiments built from the CT-QMC reference, 4 instrument
+  profiles × easy/medium, fitted against the IPT grid. In the file, `answer` is **our engine's decision**, not the
+  truth; the truth is the assumed QMC point (θ 1.05, ε 6, w0/w1 0.8).
 
   | | θ | ε | w0/w1 |
   |---|---|---|---|
-  | answer of the 8 fits | 1.00 (7), 1.02 (1) | 10 (8) | 0.9 (8) |
-  | near hit (|Δθ| ≤ 0.02, |Δε| ≤ 1, same w0/w1) | 8 / 8 | 8 / 8 | **0 / 8** |
+  | lowest-misfit node (8 fits) | 1.00 (7), 1.02 (1) | 10 (8) | 0.9 (8) |
+  | decision (near-mass), 8 fits | 1.02 (8) | 9 (8) | 0.8 (8) |
+  | error of the decision | -0.03 | **+3** | 0 |
 
   - The solver bias predicted by the twin is seen: IPT pins less than QMC, so the fit makes up the wider QMC windows
-    with the largest ε of the grid (10, its edge) and a larger w0/w1 (0.9). θ is not biased.
+    with a much larger ε (+3 to +4) and a slightly smaller θ (-0.03 to -0.05). 0 / 8 near hits.
   - The best misfit is 0.008-0.013 per column against ~1e-5 for a map made from the grid: three orders of magnitude,
-    a reliable flag that the source is off the grid. θ 1.00 and 1.02 are not separated (misfit ratio 1.00-1.07).
+    a reliable flag that the source is off the grid.
   - Fitted T_exp 9.5-13 K for 11.6 K in the QMC; γ_tip 0.2-0.6 meV/ν absorbs part of the bias.
-  - For the real maps this bias goes in the same direction as our reading: ε = 4 is the *lower* edge of the grid, and
-    a QMC-like sample is pushed *upward* in ε, so the real ε is at most 4 within this model family; w0/w1 is the
-    least reliable of the three labels.
+  - For the real maps: ε = 4 and w0/w1 = 0.7 are both at the **lower edge** of the grid. An optimum on the edge says
+    only that the data pull outward. The known IPT bias goes towards an even lower real ε: a direction, not a bound
+    (measured on one QMC point whose parameters are assumed).
+* **θ on the Wong device** is identified to about ±0.04° only (1.08 at 6 K, 1.00 at 0.2 K): the agreement with the
+  measured 1.06° at 6 K is read with that reserve.
+* **Zhang 2026.** The reset positions (0.96, 2.02, 3.03 against 0.8, 1.8, 2.8) are the clean part: an independent
+  confirmation of the "resets too early" bias of IPT. The amplitude gap mixes the remaining Hartree term and the
+  average over the sample.
 
 ### Proposed conclusion
 
-> The grid pins where the data pin: on the hole side, confirmed on the same device at 6 K (Wong 2020) and at 0.2 K
-> (Oh 2021, Device B). It fails near charge neutrality and on Wong's electron side. For these two gaps we have
-> excluded the constant-current feedback, the tip band bending, heterostrain up to 0.15 %, the temperature, the f-f
-> hopping and the particle-hole breaking terms of the THF model: the missing physics there is either local (tip,
-> AA site), ordered, or a particle-hole asymmetry of the single-particle bands that the THF grid does not
-> contain (not tested). Oh's low-temperature gap near nu = -2.5 is compatible with the ordered QMC (K-IVC).
+> The engine identifies the pseudo-experiments almost perfectly (dev 0.975, a bootstrap range of about 0.93-1.00).
+> On the real data of the Wong device it lands reproducibly on the same edge of the grid (ε = 4, w0/w1 = 0.7) on
+> three maps and two temperatures, and on θ to about ±0.04° (1.08 at 6 K for 1.06 measured, 1.00 at 0.2 K). The grid
+> describes the hole side, not the electron side nor the region near charge neutrality: the hole side alone gives
+> the whole-map answer with no dip, the electron side needs a dip that the grid lacks. At 0.2 K a gap at E_F is
+> needed, compatible with the ordered QMC (K-IVC). On the strained Device A, θ is not identified.
 >
-> Blind fits of the real maps give ε = 4 and w0/w1 = 0.7 for the Wong device at 6 K and at 0.2 K, and θ = 1.08
-> against 1.06 measured at 6 K. At 0.2 K a gap at E_F (depth 0.8, width 14 meV) appears that the normal-state grid
-> lacks; it leaves the cascade unchanged but pulls θ to 1.00. On the strained Device A the grid needs the instrument
-> at its bounds and θ is not identified. The grid fits every real map better than the CT-QMC reference. Fitted
-> alone, the hole side of the Wong map gives the same answer with no dip, while the electron side needs a dip the
-> grid lacks: the answer comes from the side the theory describes.
+> For the theory's failures we excluded by direct test the constant-current feedback, the tip band bending,
+> heterostrain up to 0.15 %, the temperature, the f-f hopping and the particle-hole breaking terms of the THF model.
+> The missing physics on the electron side is most plausibly an intrinsic electron-hole asymmetry of the bands beyond
+> the THF model (not tested), an ordered state, or a local effect (tip, AA site; possible, not shown).
 >
-> On pseudo-experiments built from the CT-QMC reference, the IPT grid recovers θ and ε (within the near-hit
-> tolerance, ε at the grid edge) but never w0/w1 (0.9 for 0.8), with misfits a thousand times those of on-grid maps:
-> the solver bias is real, it pushes ε up and w0/w1 up, and the misfit flags it.
+> The measured IPT bias (narrower pinned windows, resets too early, the latter confirmed by Zhang 2026) pushes ε up:
+> on QMC-made maps the decision is off by +3 in ε. It places the real ε at the lower edge of the grid or below.
