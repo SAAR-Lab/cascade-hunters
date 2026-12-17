@@ -13,6 +13,14 @@ on:
         description: "Commit the submission, calibration and report back to the branch"
         type: boolean
         default: false
+      task3_only:
+        description: "Skip the task-2 fits (shards, calibration, submission) and run only task 3 and the report"
+        type: boolean
+        default: false
+      task3_names:
+        description: "Space-separated task-3 entries to run (empty = all), e.g. 'oh2021_fig1d qmc_blind'"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -64,6 +72,7 @@ jobs:
 
   fit:
     needs: prepare
+    if: ${{ !inputs.task3_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
@@ -121,6 +130,7 @@ jobs:
 
   task2:
     needs: [prepare, fit]
+    if: ${{ !inputs.task3_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env: { HF_HUB_OFFLINE: "1" }
@@ -170,6 +180,8 @@ jobs:
           - { name: oh2021_deviceB_fig1f, cmd: "explore data_local/oh2021_deviceB fig1f --channel didv --gap_top 10 --extra qmc" }
           - { name: oh2021_fig1c, cmd: "explore oh2021 fig1c --channel didv --gap_top 10 --extra qmc" }
           - { name: oh2021_fig1d, cmd: "explore oh2021 fig1d --channel didv --gap_top 10 --extra qmc" }
+          - { name: wong2020_fig1c_low_res_holes, cmd: "explore wong2020 fig1c_low_res --channel didv --emax 55 --nu_range -3.9 -0.1 --gap_top 10 --extra qmc" }
+          - { name: wong2020_fig1c_low_res_electrons, cmd: "explore wong2020 fig1c_low_res --channel didv --emax 55 --nu_range 0.1 3.9 --gap_top 10 --extra qmc" }
           - { name: qmc_features, cmd: "task3 features" }
           - { name: zhang_mu, cmd: "task3 mu" }
           - { name: qmc_blind, cmd: "task3 blind --n 8" }
@@ -186,6 +198,7 @@ jobs:
           key: hf-${{ needs.prepare.outputs.rev }}
           fail-on-cache-miss: true
       - name: Run
+        if: ${{ inputs.task3_names == '' || contains(format(' {0} ', inputs.task3_names), format(' {0} ', matrix.name)) }}
         run: |
           # Oh 2021 Fig. 1f (Device B = the Wong 2020 device) is not in the hackathon dataset: from Zenodo
           [ "${{ matrix.name }}" = "oh2021_deviceB_fig1f" ] && python scripts/fetch_oh_deviceB.py --out data_local/oh2021_deviceB
@@ -196,7 +209,7 @@ jobs:
           case "${{ matrix.name }}" in qmc_features|zhang_mu) W="" ;; *) W="--workers $(nproc)" ;; esac
           python -m cascade_hunters.hunt.${{ matrix.cmd }} $W --out "$OUT"
       - uses: actions/upload-artifact@v4
-        with: { name: "task3-${{ matrix.name }}", path: explore/ }
+        with: { name: "task3-${{ matrix.name }}", path: explore/, if-no-files-found: ignore }
 
   report:
     needs: [prepare, task2, task3]
