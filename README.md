@@ -6,6 +6,15 @@ A challenge of the [Machine Learning for Microscopy Hackathon 3](https://kalinin
 > inverts the public generator on the noise-free current channel, with a gate-map table search, profiled
 > transmission and column scales, calibrated probabilities and a near-mass decision. Read [SOLUTION.md](SOLUTION.md);
 > reproduce with `pip install -e ".[hunt]" && bash scripts/run_all.sh`; unit tests: `pytest -q`.
+>
+> - **Task 2 submission:** `submissions/hunter_test.csv`.
+> - **Task 3 (real maps):** `bash scripts/run_task3.sh` fits Wong 2020 and Oh 2021 (Device A and Device B, fetched
+>   from Zenodo by `scripts/fetch_oh_deviceB.py`). It writes the dip-at-E_F test, the χ² attribution and the robust
+>   signatures to `explore/`, and `python -m cascade_hunters.hunt.report` gathers them in `results/REPORT.md` and
+>   `results/real_experiments.csv`.
+> - **IPT twin of the QMC point:** `bash scripts/run_twin.sh` (needs tbg-ipt checked out next to this repository).
+> - **CI:** `.github/workflows/pipeline.yml` runs tasks 2 and 3 end to end on GitHub Actions (manual trigger).
+>
 > The starter kit below is unchanged.
 
 Twist two graphene sheets by ~1.1° and the electrons start to behave collectively. In tunnelling spectra this shows up as a *cascade*:
