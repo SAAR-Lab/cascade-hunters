@@ -15,6 +15,14 @@ A challenge of the [Machine Learning for Microscopy Hackathon 3](https://kalinin
 > - **IPT twin of the QMC point:** `bash scripts/run_twin.sh` (needs tbg-ipt checked out next to this repository).
 > - **CI:** `.github/workflows/pipeline.yml` runs tasks 2 and 3 end to end on GitHub Actions (manual trigger).
 >
+> **Submission deliverables** (rebuilt by `python scripts/build_deliverables.py`):
+> [two-page write-up](docs/Cascade_Hunter_Project_Write-Up.pdf) ·
+> [presentation](docs/Cascade_Hunter_Project_Presentation.pdf) ([PPTX](docs/Cascade_Hunter_Project_Presentation.pptx)) ·
+> [two-minute pitch script](docs/Cascade_Hunter_2min_Pitch.md) ·
+> [pipeline figure](docs/cascade_hunter_pipeline.png) (editable: [Excalidraw](docs/cascade_hunter_pipeline.excalidraw), open it at excalidraw.com).
+>
+> ![Cascade Hunter pipeline](docs/cascade_hunter_pipeline.png)
+>
 > The starter kit below is unchanged.
 
 Twist two graphene sheets by ~1.1° and the electrons start to behave collectively. In tunnelling spectra this shows up as a *cascade*:
