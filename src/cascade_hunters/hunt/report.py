@@ -172,7 +172,10 @@ def real_csv(path):
         top = s["top5"]
         th = [t["theta"] for t in top]; ep = [t["eps"] for t in top]
         mt = s.get("measured_twist_deg")
-        rows.append(dict(dataset=s["dataset"], panel=s["panel"], channel=s["channel"], theta=s["best"]["theta"],
+        fj = _load(str(Path(f).parent / "fits.json")) or {}
+        nr = fj.get("nu_range") if isinstance(fj, dict) else None
+        rows.append(dict(dataset=s["dataset"], panel=s["panel"], channel=s["channel"],
+                         nu_range="all" if not nr else f"{nr[0]}..{nr[1]}", theta=s["best"]["theta"],
                          sigma_theta=round(float(np.std(th)), 4), eps=s["best"]["eps"],
                          sigma_eps=round(float(np.std(ep)), 3), w0w1=s["best"]["w0w1"],
                          chi2_dof=round(s["best"]["chi2_dof"], 2),
