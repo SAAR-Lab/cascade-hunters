@@ -262,6 +262,9 @@ dI/dV channel, flat-band columns, blind fits (the measured twist is read only af
 | Wong 2020 fig1c high res | 6 K | 1.08 / 4 / 0.7 | 0.015 | 1520 | 1519 (0.08, 1.7) | 3028 / 2002 | 1.06 |
 | Oh 2021 Device B fig1f (= Wong device) | 0.2 K | 1.00 / 4 / 0.7 | 0.032 | 77 | 58 (0.79, 14) | 89 / 94 | 1.06 |
 | Oh 2021 Device A fig1c (0.4 % strain) | 0.2 K | 1.10 / 5 / 0.8 | 0.010 | 472 | 406 (0.86, 12) | 731 / 503 | 1.13 |
+| Oh 2021 Device A fig1d (0.4 % strain) | 0.2 K | 1.04 / 10 / 0.9 | 0.015 | 91 | 88 (0.95, 15) | 93 / 95 | 1.13 |
+| Wong low res, hole side only (ν −3.9..−0.1) | 6 K | 1.08 / 4 / 0.7 | 0.015 | 1004 | 1005 (0.00) | 1557 / 1322 | 1.06 |
+| Wong low res, electron side only (ν 0.1..3.9) | 6 K | 1.00 / 4 / 0.8 | 0.023 | 259 | 179 (0.95, 11) | 270 / 276 | 1.06 |
 
 * **ε and w0/w1 are stable** on the Wong device: ε = 4, w0/w1 = 0.7 on all three maps (two resolutions at 6 K and
   Device B at 0.2 K). θ is within 0.02 of the measured 1.06 at 6 K; at 0.2 K it moves to 1.00 (σ_θ 0.03), the
@@ -272,11 +275,16 @@ dI/dV channel, flat-band columns, blind fits (the measured twist is read only af
   the same device at 0.2 K it is strongly favoured (d = 0.79, w = 14 meV, χ²/dof 77 → 58) and the best node does
   not change. This is a low-temperature gap at E_F, absent from the normal-state grid (11.6 K), as in the ordered
   QMC; it is consistent with the pseudogap Oh et al. report at 0.2 K.
+* **Hole side vs electron side (particle-hole test).** Fitted alone, Wong's hole side gives the same node as the whole
+  map (1.08 / 4 / 0.7) and rejects the dip (d = 0.00): the theory describes it, and it carries the answer of the
+  whole map. The electron side alone moves to θ 1.00, needs the deepest dip allowed (d = 0.95, χ²/dof 259 → 179) and
+  the dip changes its best node: there the grid has no counterpart of the data. In data space (same extractor on data
+  and fit, `explore/signatures.json`) the dip distance is 0.22 on the hole side against 0.89 on the electron side.
 * **Oh Device A** needs the instrument at its bounds (σ_E = 20 meV, T_exp = 15 K, prior penalty 2271): the 0.4 %
   heterostrain broadens the bands and the grid has no strain. The top 5 spans θ 1.08–1.10 for 1.13 measured, and with
-  the dip the best node moves to θ 1.00 / ε 4: on this sample θ is not identified, ε and w0/w1 only loosely.
-* **Not run** (the machine ran out of memory three times, other jobs included): Oh fig1d, the hole-only and
-  electron-only fits of Wong, the signatures in data space and the blind QMC test. They are in
+  the dip the best node moves to θ 1.00 / ε 4: on this sample θ is not identified, ε and w0/w1 only loosely. Fig. 1d
+  of the same sample confirms it: its 5 best nodes lie within 0.7 in χ²/dof (91) over θ 1.04–1.08 and ε 6–10.
+* **Not run:** the blind QMC test (`task3 blind`), stopped by the machine running out of memory. It is in
   `scripts/run_task3.sh` and in the CI.
 
 ### Proposed conclusion
@@ -290,4 +298,6 @@ dI/dV channel, flat-band columns, blind fits (the measured twist is read only af
 > Blind fits of the real maps give ε = 4 and w0/w1 = 0.7 for the Wong device at 6 K and at 0.2 K, and θ = 1.08
 > against 1.06 measured at 6 K. At 0.2 K a gap at E_F (depth 0.8, width 14 meV) appears that the normal-state grid
 > lacks; it leaves the cascade unchanged but pulls θ to 1.00. On the strained Device A the grid needs the instrument
-> at its bounds and θ is not identified. The grid fits every real map better than the CT-QMC reference.
+> at its bounds and θ is not identified. The grid fits every real map better than the CT-QMC reference. Fitted
+> alone, the hole side of the Wong map gives the same answer with no dip, while the electron side needs a dip the
+> grid lacks: the answer comes from the side the theory describes.
