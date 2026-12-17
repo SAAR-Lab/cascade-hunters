@@ -111,3 +111,12 @@ W(nu) = weight within 4 meV of E_F over the window mean; pinned = W >= half its 
 - QMC resets: 1.23, 2.27, 3.38
 - IPT, theta 1.04, w0/w1 0.8: eps4: 1.40 eps5: 1.50 eps6: 1.65 eps7: 2.05 eps8: 2.05 eps9: 1.90 eps10: 2.00
 - IPT, theta 1.06, w0/w1 0.8: eps4: 1.35 eps5: 1.65 eps6: 1.80 eps7: 1.80 eps8: 1.90 eps9: 1.95 eps10: 1.95
+- Blind IPT fit of pseudo-experiments drawn from the QMC cascade:
+  - noisy-tip, easy: theta 1.02, eps 9, w0/w1 0.8 (best misfit 9.1e-03)
+  - warm-broad, easy: theta 1.02, eps 9, w0/w1 0.8 (best misfit 8.8e-03)
+  - miscalibrated, easy: theta 1.02, eps 9, w0/w1 0.8 (best misfit 1.1e-02)
+  - mixed, easy: theta 1.02, eps 9, w0/w1 0.8 (best misfit 8.6e-03)
+  - noisy-tip, medium: theta 1.02, eps 9, w0/w1 0.8 (best misfit 9.0e-03)
+  - warm-broad, medium: theta 1.02, eps 9, w0/w1 0.8 (best misfit 8.5e-03)
+  - miscalibrated, medium: theta 1.02, eps 9, w0/w1 0.8 (best misfit 1.3e-02)
+  - mixed, medium: theta 1.02, eps 9, w0/w1 0.8 (best misfit 8.3e-03)

@@ -284,8 +284,23 @@ dI/dV channel, flat-band columns, blind fits (the measured twist is read only af
   heterostrain broadens the bands and the grid has no strain. The top 5 spans θ 1.08–1.10 for 1.13 measured, and with
   the dip the best node moves to θ 1.00 / ε 4: on this sample θ is not identified, ε and w0/w1 only loosely. Fig. 1d
   of the same sample confirms it: its 5 best nodes lie within 0.7 in χ²/dof (91) over θ 1.04–1.08 and ε 6–10.
-* **Not run:** the blind QMC test (`task3 blind`), stopped by the machine running out of memory. It is in
-  `scripts/run_task3.sh` and in the CI.
+* **Blind QMC test** (`task3 blind --n 8`, run on GitHub Actions, run 50028549215, the local run having been stopped
+  for lack of memory; `explore/qmc_blind.json`). 8 pseudo-experiments built from the CT-QMC reference
+  (θ 1.02, ε 9, w0/w1 0.8), 4 instrument profiles × easy/medium, fitted against the IPT grid:
+
+  | | θ | ε | w0/w1 |
+  |---|---|---|---|
+  | answer of the 8 fits | 1.00 (7), 1.02 (1) | 10 (8) | 0.9 (8) |
+  | near hit (|Δθ| ≤ 0.02, |Δε| ≤ 1, same w0/w1) | 8 / 8 | 8 / 8 | **0 / 8** |
+
+  - The solver bias predicted by the twin is seen: IPT pins less than QMC, so the fit makes up the wider QMC windows
+    with the largest ε of the grid (10, its edge) and a larger w0/w1 (0.9). θ is not biased.
+  - The best misfit is 0.008–0.013 per column against ~1e-5 for a map made from the grid: three orders of magnitude,
+    a reliable flag that the source is off the grid. θ 1.00 and 1.02 are not separated (misfit ratio 1.00–1.07).
+  - Fitted T_exp 9.5–13 K for 11.6 K in the QMC; γ_tip 0.2–0.6 meV/ν absorbs part of the bias.
+  - For the real maps this bias goes in the same direction as our reading: ε = 4 is the *lower* edge of the grid, and
+    a QMC-like sample is pushed *upward* in ε, so the real ε is at most 4 within this model family; w0/w1 is the
+    least reliable of the three labels.
 
 ### Proposed conclusion
 
@@ -301,3 +316,7 @@ dI/dV channel, flat-band columns, blind fits (the measured twist is read only af
 > at its bounds and θ is not identified. The grid fits every real map better than the CT-QMC reference. Fitted
 > alone, the hole side of the Wong map gives the same answer with no dip, while the electron side needs a dip the
 > grid lacks: the answer comes from the side the theory describes.
+>
+> On pseudo-experiments built from the CT-QMC reference, the IPT grid recovers θ and ε (within the near-hit
+> tolerance, ε at the grid edge) but never w0/w1 (0.9 for 0.8), with misfits a thousand times those of on-grid maps:
+> the solver bias is real, it pushes ε up and w0/w1 up, and the misfit flags it.
