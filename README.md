@@ -3,19 +3,119 @@
 A challenge of the [Machine Learning for Microscopy Hackathon 3](https://kaliningroup.github.io/mic_hackathon_3/) (15–17 December 2026).
 
 > **This fork adds our solution, the Cascade Hunter** (`src/cascade_hunters/hunt/`): analysis by synthesis that
-> inverts the public generator on the noise-free current channel, with a gate-map table search, profiled
-> transmission and column scales, calibrated probabilities and a near-mass decision. Read [SOLUTION.md](SOLUTION.md);
-> reproduce with `pip install -e ".[hunt]" && bash scripts/run_all.sh`; unit tests: `pytest -q`.
->
-> - **Task 2 submission:** `submissions/hunter_test.csv`.
-> - **Task 3 (real maps):** `bash scripts/run_task3.sh` fits Wong 2020 and Oh 2021 (Device A and Device B, fetched
->   from Zenodo by `scripts/fetch_oh_deviceB.py`). It writes the dip-at-E_F test, the χ² attribution and the robust
->   signatures to `explore/`, and `python -m cascade_hunters.hunt.report` gathers them in `results/REPORT.md` and
->   `results/real_experiments.csv`.
-> - **IPT twin of the QMC point:** `bash scripts/run_twin.sh` (needs tbg-ipt checked out next to this repository).
-> - **CI:** `.github/workflows/pipeline.yml` runs tasks 2 and 3 end to end on GitHub Actions (manual trigger).
->
-> The starter kit below is unchanged.
+> inverts the public generator on the noise-free current channel, then turns the same engine to the real STM maps.
+> Submission summary: [SUBMIT.md](SUBMIT.md). Method and all results: [SOLUTION.md](SOLUTION.md). How to rerun
+> everything: [Reproduce our results](#reproduce-our-results-end-to-end) below. The starter kit after that section is
+> unchanged.
+
+## Reproduce our results end to end
+
+### 1. Install
+
+Python 3.10 or later. From the root of this repository:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate            # Windows (Git Bash): source .venv/Scripts/activate
+pip install -e ".[hunt]"
+pytest -q                            # 29 unit tests
+```
+
+The dataset (~300 MB) downloads from Hugging Face on first use. To use a local copy instead:
+`export CASCADE_HUNTERS_DATA=/path/to/cascade-hunters-data`.
+
+For the IPT twin only (optional), check out the solver next to this repository:
+
+```bash
+git clone https://github.com/omniscale-ai/tbg-ipt ../tbg-ipt
+```
+
+### 2. Run everything (tasks 1, 2 and 3)
+
+```bash
+WORKERS=8 bash scripts/run_all.sh
+```
+
+`WORKERS` is the number of maps fitted in parallel. Each worker needs one core and about 0.5 GB of memory: on a
+machine with little free memory, lower it (we ran with 2 to 14). The script runs, in order:
+
+| Step | Command (inside `run_all.sh`) | Output | Time (8 workers) |
+|---|---|---|---|
+| Gates G0 (current is noise-free) and G1 (our operator equals the generator) | `hunt.checks g0`, `hunt.checks g1` | `results/g0_*.json`, `results/g1.json` | minutes |
+| Task 2, dev: fit the 60 maps, calibrate τ, score | `hunt.predict --split dev`, `hunt.calibrate`, `cascade_hunters.score` | `submissions/hunter_dev.csv`, `models/calibration.json` | ~1.5 h |
+| Task 2, test: fit the 240 maps (widening and rescue included) | `hunt.predict --split test` | `submissions/hunter_test.csv` | ~5 h |
+| Tasks 1 and 3 | `scripts/run_task3.sh` (below) | `explore/` | several hours |
+| Report | `hunt.report` | `results/REPORT.md`, `results/real_experiments.csv` | seconds |
+
+Fits are cached per map in `.hunt_cache/<split>/`: an interrupted run resumes where it stopped, and the decision
+can be recomputed from the cache without refitting
+(`python -m cascade_hunters.hunt.predict --split test --require_cached --workers 1 --out submissions/hunter_test.csv`).
+
+### 3. Tasks 1 and 3 only
+
+```bash
+WORKERS=4 bash scripts/run_task3.sh
+python -m cascade_hunters.hunt.report --out results/REPORT.md
+```
+
+`run_task3.sh` runs:
+
+1. the cascade features of the QMC reference (`task3 features`);
+2. the download of Oh 2021 Device B from Zenodo (`scripts/fetch_oh_deviceB.py`, into `data_local/`);
+3. the blind fits of the real maps, each with the dip-at-E_F test and the χ² attribution (`hunt.explore`):
+   - Wong 2020 fig1c low res and high res;
+   - Oh 2021 Device B fig1f, Device A fig1c and fig1d;
+   - the hole side and the electron side of Wong low res, fitted separately;
+4. the robust signatures, in theory space and in data space (`task3 signatures`);
+5. the chemical potential of Zhang 2026 (`task3 mu`);
+6. the blind test on maps made from the QMC reference (`task3 blind`).
+
+When `../tbg-ipt/runs/qmc_twin` exists, the IPT twin is added as an extra candidate to every fit. To compute it
+first (~20 min on 12 threads):
+
+```bash
+TBG_IPT=../tbg-ipt bash scripts/run_twin.sh
+```
+
+### 4. On GitHub Actions
+
+`.github/workflows/pipeline.yml` (Actions tab, "pipeline", "Run workflow") runs the same steps on hosted runners:
+the 300 task-2 maps in 15 parallel shards, then task 3 and the report. Inputs:
+
+- `task3_only`: skip the task-2 fits and run only task 3 and the report;
+- `task3_names`: run only the listed task-3 entries, for example `oh2021_fig1d qmc_blind`;
+- `commit_results`: commit the submission, calibration and report back to the branch.
+
+The results are attached to the run as artifacts.
+
+### 5. What you should get
+
+| Output | Expected result |
+|---|---|
+| `python -m cascade_hunters.score submissions/hunter_dev.csv` | near hits 1.00 / 1.00 / 0.95 (easy / medium / hard), overall **0.975** (baseline 0.833) |
+| `submissions/hunter_test.csv` | 240 rows; 6 maps need the rescue (pe_1560, pe_2107, pe_3701, pe_6816, pe_7288, pe_8906) |
+| `results/real_experiments.csv`, Wong 2020 low and high res | θ 1.08, ε 4, w0/w1 0.7 (measured twist 1.06°) |
+| same, Wong hole side / electron side | 1.08 / 4 / 0.7 with no dip; 1.00 / 4 / 0.8 with a dip of depth 0.95 |
+| same, Oh 2021 Device B (same device, 0.2 K) | 1.00 / 4 / 0.7, dip depth 0.79 at E_F |
+| same, Oh 2021 Device A fig1c / fig1d (0.4 % strain) | 1.10 / 5 / 0.8 and 1.04 / 10 / 0.9 (θ not identified) |
+| `explore/qmc_blind.json` | decision 1.02 / 9 / 0.8 on all 8 maps, against the assumed QMC point 1.05 / 6 / 0.8 |
+| `explore/qmc_twin_compare.json` | pinned-window width 1.55 (IPT twin) against 2.60 (QMC) |
+
+Small differences in the last digit of a χ² are expected across machines; the nodes and the decisions are not
+expected to change. Every number is discussed in [SUBMIT.md](SUBMIT.md) and [SOLUTION.md](SOLUTION.md).
+
+### Where things are
+
+| Path | Content |
+|---|---|
+| `src/cascade_hunters/hunt/` | the engine: `render.py` (operator), `objective.py`, `gatemap.py`, `fit.py`, `pipeline.py`, `decide.py`, `predict.py` (task 2); `explore.py`, `signatures.py`, `task3.py`, `report.py` (tasks 1 and 3) |
+| `scripts/` | `run_all.sh`, `run_task3.sh`, `run_twin.sh`, `fetch_oh_deviceB.py` |
+| `submissions/` | `hunter_test.csv` (submitted), `hunter_dev.csv` |
+| `explore/` | per real map: `summary.json`, `analysis.json`, `cascades.csv`, `best_fit.png`, `models.npz`; `signatures.json`, `qmc_blind.json`, `qmc_twin_compare.json`, `zhang_mu.json` |
+| `results/` | `REPORT.md`, `real_experiments.csv`, gate results |
+| `tests/` | unit tests |
+
+---
 
 Twist two graphene sheets by ~1.1° and the electrons start to behave collectively. In tunnelling spectra this shows up as a *cascade*:
 as you add electrons, the energy levels jump step by step. Physicists can simulate cascades, but nobody knows which simulation

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The IPT twin of the CT-QMC reference (stretch goal / task 3 solver bias): tbg-ipt at its default parameters
 # (theta = 1.05 deg, w0/w1 = 0.8, xi = 10 nm, eps = 6: the THF set of arXiv:2509.18256, App. I), Lorenzo Crippa's
-# mean field (IPT_TERMS=lmf), T = 11.6 K, nu = 0..4 step 0.1: the same model, point and temperature as
-# theory/qmc/cascade_plot_2, so only the impurity solver differs. ~20 min on 12 threads.
+# mean field (IPT_TERMS=lmf), T = 11.6 K, nu = 0..4 step 0.1: the model and temperature of theory/qmc/cascade_plot_2
+# at its assumed point (the dataset does not state theta, eps or w0/w1), so only the solver differs. ~20 min on 12 threads.
 #   TBG_IPT=/path/to/tbg-ipt bash scripts/run_twin.sh
 set -euo pipefail
 TBG_IPT=${TBG_IPT:-../tbg-ipt}
