@@ -1,0 +1,5 @@
+dataset,panel,channel,theta,sigma_theta,eps,sigma_eps,w0w1,chi2_dof,chi2_dof_with_dip,dip_d,dip_w_meV,measured_twist_deg,theta_minus_measured
+data_local/oh2021_deviceB,fig1f,didv,1.0,0.032,4.0,0.98,0.7,77.27,57.56,0.791,13.9,1.06,-0.06
+oh2021,fig1c,didv,1.1,0.0098,5.0,0.748,0.8,471.56,405.9,0.861,11.85,1.13,-0.03
+wong2020,fig1c_high_res,didv,1.08,0.015,4.0,0.8,0.7,1519.76,1518.64,0.075,1.67,1.06,0.02
+wong2020,fig1c_low_res,didv,1.08,0.015,4.0,0.748,0.7,928.95,926.75,0.103,15.0,1.06,0.02

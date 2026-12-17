@@ -251,6 +251,34 @@ Zhang's mu(nu) at 11.46 K resets at the integers (0.96, 2.02, 3.03); the IPT gri
 known IPT bias. The sawtooth amplitude of every grid node is 3.4-9x the measured one (closest at eps = 10): the
 amplitude does not measure eps inside the grid. Planar tunnelling averages over the sample, which also lowers it.
 
+### Results on the real maps (17 December 2026)
+
+dI/dV channel, flat-band columns, blind fits (the measured twist is read only afterwards). Full table:
+`results/real_experiments.csv`; per map: `explore/<map>/{summary,analysis}.json`, `best_fit.png`.
+
+| map | T | best node (θ / ε / w0/w1) | σ_θ (top 5) | χ²/dof | with dip (d, w meV) | QMC / IPT twin χ²/dof | measured twist |
+|---|---|---|---|---|---|---|---|
+| Wong 2020 fig1c low res | 6 K | 1.08 / 4 / 0.7 | 0.015 | 929 | 927 (0.10, 15) | 1469 / 1055 | 1.06 |
+| Wong 2020 fig1c high res | 6 K | 1.08 / 4 / 0.7 | 0.015 | 1520 | 1519 (0.08, 1.7) | 3028 / 2002 | 1.06 |
+| Oh 2021 Device B fig1f (= Wong device) | 0.2 K | 1.00 / 4 / 0.7 | 0.032 | 77 | 58 (0.79, 14) | 89 / 94 | 1.06 |
+| Oh 2021 Device A fig1c (0.4 % strain) | 0.2 K | 1.10 / 5 / 0.8 | 0.010 | 472 | 406 (0.86, 12) | 731 / 503 | 1.13 |
+
+* **ε and w0/w1 are stable** on the Wong device: ε = 4, w0/w1 = 0.7 on all three maps (two resolutions at 6 K and
+  Device B at 0.2 K). θ is within 0.02 of the measured 1.06 at 6 K; at 0.2 K it moves to 1.00 (σ_θ 0.03), the
+  pinned windows being cut by the gap at E_F (below).
+* **The grid fits better than the CT-QMC reference and its IPT twin** on every map: the solver bias found on the
+  synthetic task is not what limits the fit of real data.
+* **Dip at E_F: temperature-dependent.** At 6 K a ν-independent dip is rejected (d ≤ 0.10, ranking unchanged). On
+  the same device at 0.2 K it is strongly favoured (d = 0.79, w = 14 meV, χ²/dof 77 → 58) and the best node does
+  not change. This is a low-temperature gap at E_F, absent from the normal-state grid (11.6 K), as in the ordered
+  QMC; it is consistent with the pseudogap Oh et al. report at 0.2 K.
+* **Oh Device A** needs the instrument at its bounds (σ_E = 20 meV, T_exp = 15 K, prior penalty 2271): the 0.4 %
+  heterostrain broadens the bands and the grid has no strain. The top 5 spans θ 1.08–1.10 for 1.13 measured, and with
+  the dip the best node moves to θ 1.00 / ε 4: on this sample θ is not identified, ε and w0/w1 only loosely.
+* **Not run** (the machine ran out of memory three times, other jobs included): Oh fig1d, the hole-only and
+  electron-only fits of Wong, the signatures in data space and the blind QMC test. They are in
+  `scripts/run_task3.sh` and in the CI.
+
 ### Proposed conclusion
 
 > The grid pins where the data pin: on the hole side, confirmed on the same device at 6 K (Wong 2020) and at 0.2 K
@@ -258,3 +286,8 @@ amplitude does not measure eps inside the grid. Planar tunnelling averages over 
 > excluded the constant-current feedback, the tip band bending, heterostrain up to 0.15 %, the temperature, the f-f
 > hopping and the particle-hole breaking terms of the THF model: the missing physics there is either local (tip,
 > AA site) or ordered. Oh's low-temperature gap near nu = -2.5 is compatible with the ordered QMC (K-IVC).
+>
+> Blind fits of the real maps give ε = 4 and w0/w1 = 0.7 for the Wong device at 6 K and at 0.2 K, and θ = 1.08
+> against 1.06 measured at 6 K. At 0.2 K a gap at E_F (depth 0.8, width 14 meV) appears that the normal-state grid
+> lacks; it leaves the cascade unchanged but pulls θ to 1.00. On the strained Device A the grid needs the instrument
+> at its bounds and θ is not identified. The grid fits every real map better than the CT-QMC reference.
