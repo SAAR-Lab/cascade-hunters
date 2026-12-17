@@ -46,8 +46,8 @@ NOTES = [
     "medium are perfect; hard is 95 percent near and 90 percent exact. The truth has the lowest misfit on 59 of 60 "
     "maps. All 240 hidden maps are predicted with uncertainties.",
     "The same engine fits real STM maps blind. On the Wong 2020 device it finds theta 1.08 degrees against 1.06 "
-    "measured, with epsilon 4 and tunnelling ratio 0.7 at both resolutions and again on the same device at 0.2 kelvin.",
-    "We also measured our limits. At identical parameters the fast IPT solver narrows the pinned windows by 40 percent "
+    "measured, with epsilon 4 and tunnelling ratio 0.7 at both resolutions; on the same device at 0.2 kelvin epsilon and the ratio are the same and theta moves to 1.00.",
+    "We also measured our limits. At the assumed QMC parameters the fast IPT solver narrows the pinned windows by 40 percent "
     "against QMC. On QMC-made maps we get the tunnelling ratio right every time, but epsilon comes out three units "
     "too high, and the misfit flags it. Everything is reproducible from the public repository. Thank you.",
 ]
@@ -180,7 +180,7 @@ def s2_problem(prs, figs):
     h = w * aspect(figs["story"])
     y = 1.95 + h + 0.15
     w = 12.13
-    caps = [(VIOLET, "Theory", "86 IPT cascades on a grid: θ 1.00-1.10°, ε 4-10, w₀/w₁ 0.7-0.9."),
+    caps = [(VIOLET, "Theory", "86 IPT cascades on a grid: θ\u00a01.00\u20111.10°, ε\u00a04\u201110, w₀/w₁\u00a00.7\u20110.9."),
             (ORANGE, "The microscope", "Unknown gate calibration, broadening, tip gating, transmission, noise."),
             (BLUE, "Real samples", "Five published experiments. Nobody knows which theory point they are.")]
     cw = (w - 0.4) / 3
@@ -276,10 +276,10 @@ def s5_real(prs, figs):
     cx, cw2 = 9.05, 3.68
     card(s, cx, 1.45, cw2, 1.7, BLUE, "Consistent device",
          "ε = 4 and w₀/w₁ = 0.7 on all three maps of the Wong device, at 6 K and at 0.2 K.", body_size=12)
-    card(s, cx, 3.3, cw2, 1.7, GREEN, "Twist within 0.02°",
-         "Blind θ = 1.08° against 1.06° measured. The measured angle was read only after the fit.", body_size=12)
+    card(s, cx, 3.3, cw2, 1.7, GREEN, "Twist to about ±0.04°",
+         "Blind θ = 1.08° at 6 K for 1.06° measured, read only after the fit; 1.00° on the same device at 0.2 K.", body_size=12)
     card(s, cx, 5.15, cw2, 1.65, ORANGE, "Where it breaks",
-         "Electron side and charge neutrality: the grid lacks a dip at E_F seen in the data.", body_size=12)
+         "Electron side and charge neutrality: the grid lacks the dip at the Fermi level seen in the data.", body_size=12)
 
 
 def s6_limits(prs, figs):
@@ -287,7 +287,7 @@ def s6_limits(prs, figs):
     chrome(s, 6, "Honest limits", "We measured the theory's bias, and our own")
     cw, ch_, y = 3.93, 3.05, 1.6
     items = [
-        (VIOLET, "IPT vs QMC, same point",
+        (VIOLET, "IPT vs QMC, same assumed point",
          [[("40 % ", {"bold": True, "color": VIOLET, "size": 22}), ("narrower pinned windows", {})], "",
           "We ran the fast IPT solver at the assumed point of the QMC reference: total window width 1.55 vs 2.60. "
           "A fitted ε is biased upward."]),
@@ -298,7 +298,7 @@ def s6_limits(prs, figs):
           "maps flag the mismatch."]),
         (BLUE, "Missing physics, narrowed",
          ["Excluded by direct test: feedback, tip band bending, strain ≤ 0.15 %, temperature, f-f hopping.", "",
-          "Left: a local tip / AA-site effect, an ordered state (K-IVC gap at 0.2 K), or band asymmetry."]),
+          "Left: band asymmetry beyond THF (untested), an ordered state (K-IVC gap at 0.2 K), or a local tip / AA-site effect."]),
     ]
     for k, (c, t, b) in enumerate(items):
         card(s, 0.6 + k * (cw + 0.17), y, cw, ch_, c, t, b, body_size=12.5)

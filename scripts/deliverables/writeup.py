@@ -121,7 +121,7 @@ def build(out: Path, figs: dict) -> Path:
     r = p2.add_run("Reading the physics behind magic-angle graphene spectra, by re-rendering them")
     r.font.size, r.font.name, r.font.color.rgb = Pt(11), FONT, MUTED
     p3 = rc.add_paragraph()
-    r = p3.add_run("MIC Hackathon 3 · Challenge 2.3 (Cascade Hunters) · SAAR Lab · github.com/SAAR-Lab/cascade-hunters")
+    r = p3.add_run("MIC Hackathon 3 · Challenge 2.3 (Cascade Hunters) · SAAR Lab · github.com/SAAR\u2011Lab/cascade\u2011hunters")
     r.font.size, r.font.name, r.font.color.rgb = Pt(8.5), FONT, BLUE
 
     heading(doc, "Problem")
@@ -150,7 +150,7 @@ def build(out: Path, figs: dict) -> Path:
          "gating, temperature, lock-in and broadening are fitted by bounded least squares. The shortlist widens "
          "10 → 20 → 40 → 86 when no candidate fits, with a rescue from new tip-gating starts."],
         [("Decision. ", True), "Misfits become calibrated probabilities (τ = 0.44, fitted on dev); the answer is the "
-         "node with the highest expected near-hit under the scorer's own tolerance; σ from the posterior."],
+         "node with the highest expected near-hit under the scorer's own tolerance; σ from the posterior, at the near-hit floors for 238 of 240 maps."],
     ]:
         bullet(doc, parts)
 
@@ -162,7 +162,7 @@ def build(out: Path, figs: dict) -> Path:
     para(doc, "", after=2)
     para(doc, ["The true cascade has the lowest misfit on 59 of 60 maps (smallest margin ×3.1). The one miss was an "
                "optimisation stall, now fixed by the rescue step. All 240 hidden maps are predicted with σ "
-               "(submissions/hunter_test.csv); the official test score is not public, so we claim none."])
+               "(submissions/hunter_test.csv); the official test score is not public, so we claim none (dev bootstrap 0.93\u20111.00)."])
 
     heading(doc, "Task 3: real STM maps, fitted blind")
     para(doc, "The same engine fits the dI/dV of real maps with a χ² objective, priors from each panel's metadata, "
@@ -172,7 +172,9 @@ def build(out: Path, figs: dict) -> Path:
            ["Wong 2020 fig. 1c, high res", "6 K", "1.08 / 4 / 0.7", "1520", "1.06°"],
            ["Wong 2020, hole side only", "6 K", "1.08 / 4 / 0.7", "1004", "1.06°"],
            ["Oh 2021 Device B (same device)", "0.2 K", "1.00 / 4 / 0.7", "77", "1.06°"],
-           ["Oh 2021 Device A (0.4 % strain)", "0.2 K", "1.10 / 5 / 0.8", "472", "1.13°"]],
+           ["Wong 2020, electron side only", "6 K", "1.00 / 4 / 0.8", "259", "1.06°"],
+           ["Oh 2021 Device A fig. 1c (0.4 % strain)", "0.2 K", "1.10 / 5 / 0.8", "472", "1.13°"],
+           ["Oh 2021 Device A fig. 1d", "0.2 K", "1.04 / 10 / 0.9", "91", "1.13°"]],
           [2.5, 0.6, 1.8, 0.8, 1.1], bold_col=2)
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -183,23 +185,23 @@ def build(out: Path, figs: dict) -> Path:
               "instrument, and residual.", size=8, color=MUTED, align=WD_ALIGN_PARAGRAPH.CENTER, after=4)
     for parts in [
         [("Consistency. ", True), "ε = 4 and w0/w1 = 0.7 on all three maps of the Wong device (two resolutions at "
-         "6 K, Device B at 0.2 K). θ = 1.08° vs 1.06° measured at 6 K; at 0.2 K a gap at E_F that the normal-state "
-         "grid lacks pulls θ to 1.00°."],
+         "6 K, Device B at 0.2 K). θ = 1.08° vs 1.06° measured at 6 K; at 0.2 K a gap at the Fermi level that the normal-state "
+         "grid lacks pulls θ to 1.00°: θ is identified to about ±0.04°."],
         [("What drives the fit. ", True), "The χ² gap between nodes comes from the branch energies, not from the "
-         "weight at E_F. The hole side alone gives the whole-map answer: the side the theory describes."],
+         "weight at the Fermi level. The hole side alone gives the whole-map answer: the side the theory describes."],
         [("Solver bias, measured. ", True), "Running IPT at the assumed QMC point narrows the pinned "
          "windows by 40 % (1.55 vs 2.60). On 8 blind QMC-made maps the decision gets w0/w1 right 8/8 but ε off by +3 "
          "(θ by −0.03), with misfits ~1000× those of on-grid maps: a fitted ε is biased up."],
         [("Missing physics. ", True), "On the electron side and near neutrality the theory fails. We excluded "
          "constant-current feedback, tip band bending, heterostrain ≤ 0.15 %, temperature, f-f hopping and the "
-         "THF particle-hole terms by direct test; what remains is local (tip, AA site), ordered (Oh's K-IVC-like "
-         "gap at 0.2 K) or a band asymmetry beyond the THF model."],
+         "THF particle-hole terms by direct test; what remains is a band asymmetry beyond the THF model (untested), "
+         "an ordered state (Oh's K-IVC-like gap at 0.2 K) or a local effect (tip, AA site)."],
     ]:
         bullet(doc, parts)
 
     heading(doc, "Reproduce")
     para(doc, [("pip install -e \".[hunt]\" && bash scripts/run_all.sh", True),
-               "  (tasks 2 and 3; also on GitHub Actions). Unit tests: pytest -q. Deliverables: "
+               "  (tasks 2 and 3; also on GitHub Actions). Unit tests: pytest\u00a0\u2011q. Deliverables: "
                "python scripts/build_deliverables.py. Details: SOLUTION.md and SUBMIT.md."])
     doc.core_properties.title = "Cascade Hunter"
     doc.core_properties.author = "SAAR Lab"
